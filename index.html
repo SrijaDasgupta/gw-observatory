@@ -75,18 +75,13 @@ canvas.chart{display:block;width:100%}
 ul.m{padding-left:20px;margin:0;max-width:72ch}ul.m li{margin-bottom:8px;color:var(--mute)}ul.m b{color:var(--ink);font-weight:600}
 footer{color:var(--mute);font-size:13px}
 .mute{color:var(--mute);font-size:14px}
-.stamp{position:absolute;right:18px;bottom:18px;padding:8px 16px;border:3px solid var(--acc);border-radius:10px;color:var(--acc);background:#03050bd9;font:800 22px/1.1 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;transform:rotate(-7deg);opacity:0;pointer-events:none}
-.stamp small{display:block;font-size:13px;font-weight:600;color:var(--ink)}
-.stamp.on{opacity:1;animation:pop .45s ease-out}
-.stamp.miss{border-color:var(--mute);color:var(--mute)}
-@keyframes pop{from{opacity:0;transform:rotate(-7deg) scale(1.8)}}
 .game{margin-top:18px}.game p{font-size:15px;color:var(--mute);margin-bottom:8px}
 #gameMsg{font-weight:600}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:10px}
 .fact{background:var(--pan);border-radius:14px;padding:16px}
 .fact b{display:block;font:700 26px/1.1 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--acc);margin-bottom:6px}
 .fact span{color:var(--mute);font-size:15px}
-@media(prefers-reduced-motion:reduce){.stamp.on{animation:none}}
+
 @media(prefers-reduced-motion:reduce){.bar div{transition:none}}
 </style>
 </head>
@@ -100,7 +95,6 @@ footer{color:var(--mute);font-size:13px}
 <div class="grid">
   <div class="stage">
     <canvas id="orbit" aria-label="Animation of two black holes orbiting and merging"></canvas>
-    <div class="stamp" id="stamp" aria-live="polite"></div>
     <div class="tag" id="otag">Ripples slowed to fit the view · Separation <b id="osep">–</b> · gravitational-wave frequency <b id="ofreq">–</b></div>
   </div>
   <div class="panel ctl">
@@ -826,10 +820,6 @@ function showResults() {
   $('findT').textContent = best.net > 8 ? `Found: network SNR ${fmt(best.net, 1)} at a chirp mass of ${fmt(best.mc, 1)} M⊙` : `Not confidently found: best network SNR only ${fmt(best.net, 1)}`;
   $('findL').textContent = (best.net > 8 ? 'The signal is invisible in the raw strain but stands out after whitening and matched filtering. ' : 'Detection usually needs a network SNR of about 8 or more; try a closer source or more sensitive detectors. ') + 'A bank of template waveforms is correlated with each detector at every time offset; the best one gives the SNR, the arrival time and the masses.' + glitchNote;
   drawCheck();
-  const st = $('stamp'), hit = best.net > 8;
-  st.className = 'stamp'; void st.offsetWidth;
-  st.className = 'stamp on' + (hit ? '' : ' miss');
-  st.innerHTML = (hit ? 'Detected!' : 'Lost in the noise') + `<small>network SNR ${fmt(best.net, 1)}</small>`;
   $('hearData').disabled = false;
   const gx = [], gy = [];
   for (let i = Math.round(0.6 * FS); i < Math.round(7.6 * FS); i++) { gx.push(i / FS); gy.push(wH[i]); }
