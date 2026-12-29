@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravitational-wave observatory</title>
+<meta name="claude:search" content="An interactive simulator of a binary black hole merger and its detection by two LIGO-style detectors. Set the masses, distance and detector sensitivity, watch the black holes spiral together, then run a matched-filter template-bank search through simulated detector noise. Dark space-themed page with an orbit animation, waveform, noise spectrum, time-frequency chirp, SNR plots and a check against GW150914.">
+<style>
+:root{color-scheme:dark;--bg:#070a12;--pan:#0d1322;--pan2:#111a2d;--ink:#e9eef7;--mute:#9aa7bf;--line:#212b40;--h1:#5fb3ff;--l1:#c7a6ff;--acc:#ff7a59;--tpl:#ffffff;--noise:#56637c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:10px}
+h3{font-size:18px;font-weight:500;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--h1)}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);margin-top:10px}
+.hero{padding-top:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#03050b;border-radius:14px;overflow:hidden;min-height:340px}
+#orbit{display:block;width:100%;height:100%;min-height:340px}
+.tag{position:absolute;left:14px;top:12px;font-size:13px;color:var(--mute)}
+.tag b{color:var(--ink);font-weight:600}
+.panel{background:var(--pan);border-radius:14px;padding:18px}
+.ctl{display:grid;gap:12px}
+label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px;color:var(--mute)}
+label output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--acc)}
+input[type=number]{font:16px system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;width:110px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 15px system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#1a0a05}
+button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.strip{margin-top:14px;background:var(--pan);border-radius:14px;padding:10px 14px 14px}
+.strip .row{justify-content:space-between}
+#scrub{flex:1;min-width:160px;accent-color:var(--acc);height:28px}
+canvas.chart{display:block;width:100%}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-top:18px}
+.fig{background:var(--pan);padding:14px 16px}
+@media(min-width:640px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.figs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.fig span{display:block;font-size:13px;color:var(--mute)}
+.fig b{display:block;font:700 clamp(24px,3vw,32px)/1.1 system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;margin-top:4px;font-variant-numeric:tabular-nums}
+.fig b.acc{color:var(--acc)}
+.fig small{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--pan);border-radius:14px;padding:16px}
+.card p{font-size:15px;color:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.key i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.bar{height:8px;background:var(--pan2);border-radius:4px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;width:0;background:var(--acc);transition:width .15s}
+#status{font-size:14px;color:var(--mute)}
+.alt{background:var(--pan)}
+.cmp{display:grid;gap:2px}
+.cmp .r{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.cmp .r.h{color:var(--mute);font-size:13px;padding:6px 0}
+.cmp .r b{font:700 20px system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-variant-numeric:tabular-nums}
+.cmp .r .src{font-size:13px;color:var(--mute)}
+.dev{position:relative;height:10px;background:var(--pan2);border-radius:5px}
+.dev i{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--mute)}
+.dev u{position:absolute;top:-3px;width:16px;height:16px;border-radius:50%;background:var(--acc);margin-left:-8px}
+.dev s{position:absolute;top:0;bottom:0;background:#ffffff22;border-radius:5px}
+.verdict{font-size:13px;color:var(--mute);margin-top:4px}
+@media(max-width:640px){.cmp .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cmp .r.h{display:none}.cmp .r>div:first-child{grid-column:1/-1;font-weight:600}}
+ul.m{padding-left:20px;margin:0;max-width:72ch}ul.m li{margin-bottom:8px;color:var(--mute)}ul.m b{color:var(--ink);font-weight:600}
+footer{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){.bar div{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Gravitational-wave observatory</h1>
+<p class="lede">Two black holes spiral together and merge. Their ripple in spacetime reaches two LIGO-style detectors buried in noise a thousand times louder, and a matched-filter search digs it out. The defaults reproduce GW150914, the first detection.</p>
+</div></header>
+
+<section class="band hero"><div class="wrap">
+<div class="grid">
+  <div class="stage">
+    <canvas id="orbit" aria-label="Animation of two black holes orbiting and merging"></canvas>
+    <div class="tag" id="otag">Ripples slowed to fit the view · Separation <b id="osep">–</b> · gravitational-wave frequency <b id="ofreq">–</b></div>
+  </div>
+  <div class="panel ctl">
+    <div class="row" role="group" aria-label="Presets">
+      <button id="pGW" aria-pressed="true">GW150914</button>
+      <button id="pLight" aria-pressed="false">Light pair</button>
+      <button id="pHeavy" aria-pressed="false">Heavy, far</button>
+    </div>
+    <label for="m1">Black hole 1 (source frame) <output id="m1o"></output><input type="range" id="m1" min="10" max="60" step="0.5" value="36"></label>
+    <label for="m2">Black hole 2 (source frame) <output id="m2o"></output><input type="range" id="m2" min="10" max="60" step="0.5" value="29"></label>
+    <label for="dist">Luminosity distance <output id="disto"></output><input type="range" id="dist" min="100" max="1500" step="10" value="410"></label>
+    <label for="orient">Orientation and sky factor <output id="oriento"></output><input type="range" id="orient" min="0.05" max="1" step="0.01" value="0.52"></label>
+    <label for="rH">Hanford (H1) BNS range <output id="rHo"></output><input type="range" id="rH" min="30" max="200" step="5" value="75"></label>
+    <label for="rL">Livingston (L1) BNS range <output id="rLo"></output><input type="range" id="rL" min="30" max="200" step="5" value="65"></label>
+    <div class="row">
+      <label class="check" for="glitch"><input type="checkbox" id="glitch"> Add a loud noise glitch in H1</label>
+    </div>
+    <div class="row"><span style="font-size:14px;color:var(--mute)">Noise seed</span><input type="number" id="seed" value="150914" aria-label="Noise seed"><button class="go" id="run">Run search</button></div>
+    <div class="bar"><div id="prog"></div></div>
+    <div id="status">Ready</div>
+  </div>
+</div>
+<div class="strip">
+  <div class="row"><h3>Strain at Hanford, noise-free</h3><div class="row"><button id="play" aria-pressed="false">Play</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Animation position"></div></div>
+  <canvas class="chart" id="cStrip" data-h="150"></canvas>
+</div>
+<div class="figs" id="figs"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The waveform: inspiral, merger, ringdown</h2>
+<p class="lede">The orbit shrinks as gravitational waves carry energy away, so the signal rises in pitch and amplitude: a chirp. The black holes merge at the amplitude peak and the remnant rings down like a struck bell at its quasi-normal-mode frequency.</p>
+<div class="two">
+  <div class="card"><h3>Last 0.25 s of strain</h3><div class="key"><span><i style="background:var(--acc)"></i>h₊ at the detector</span></div><canvas class="chart" id="cWave" data-h="240"></canvas></div>
+  <div class="card"><h3>Frequency as it chirps</h3><div class="key"><span><i style="background:var(--acc)"></i>Gravitational-wave frequency</span><span><i style="background:var(--mute)"></i>Leading-order chirp for the same chirp mass</span></div><canvas class="chart" id="cFreq" data-h="240"></canvas></div>
+</div>
+<div class="figs" id="figs2"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>The detectors are noisy almost everywhere</h2>
+<p class="lede">Each detector's noise amplitude spectrum, estimated from 128 s of simulated data, against the signal drawn as 2|h̃(f)|√f so the two can be compared directly. Where the signal sits above the curve, it contributes signal-to-noise. Seismic noise walls off low frequencies, shot noise the high ones, and the spikes are power-line harmonics, mirror-suspension violin modes and calibration lines.</p>
+<div class="card"><div class="key"><span><i style="background:var(--h1)"></i>H1 noise</span><span><i style="background:var(--l1)"></i>L1 noise</span><span><i style="background:var(--noise)"></i>Advanced LIGO design</span><span><i style="background:var(--acc)"></i>Signal</span></div><canvas class="chart" id="cASD" data-h="320"></canvas></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 id="findT">Finding the signal</h2>
+<p class="lede" id="findL">The raw strain is dominated by low-frequency noise. Whitening divides out the noise spectrum; a bank of template waveforms is then correlated with the data at every time offset. The template that matches best gives the signal-to-noise ratio, the arrival time and the masses.</p>
+<div class="two">
+  <div class="card"><h3>Raw strain at Hanford</h3><div class="key"><span><i style="background:var(--noise)"></i>Data (noise + signal)</span><span><i style="background:var(--acc)"></i>The signal hidden inside, to scale</span></div><canvas class="chart" id="cRaw" data-h="220"></canvas></div>
+  <div class="card"><h3>Time–frequency map, Hanford, whitened</h3><p style="margin:0 0 6px;font-size:13px">Wavelet energy of the whitened data. The chirp sweeps up to the merger.</p><canvas class="chart" id="cTF" data-h="220"></canvas></div>
+  <div class="card"><h3>Whitened data, 35–350 Hz</h3><div class="key"><span><i style="background:var(--h1)"></i>H1</span><span><i style="background:var(--l1)"></i>L1, shifted and inverted</span><span><i style="background:var(--tpl)"></i>Best-fit template</span></div><canvas class="chart" id="cWhite" data-h="260"></canvas></div>
+  <div class="card"><h3>Matched-filter SNR over time</h3><div class="key"><span><i style="background:var(--h1)"></i>H1</span><span><i style="background:var(--l1)"></i>L1</span></div><canvas class="chart" id="cSNR" data-h="260"></canvas></div>
+</div>
+<div class="card" style="margin-top:20px"><h3>Template bank: network SNR against chirp mass</h3><p style="margin:0 0 6px;font-size:13px">Every dot is one template, after the χ² glitch test. The peak picks out the chirp mass; its width is roughly the measurement uncertainty.</p><div class="key"><span><i style="background:var(--h1)"></i>Templates</span><span><i style="background:var(--acc)"></i>Injected chirp mass</span><span><i style="background:var(--tpl)"></i>Recovered</span></div><canvas class="chart" id="cBank" data-h="260"></canvas></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2 id="chkT">Check against GW150914</h2>
+<p class="lede" id="chkL">This run's numbers beside the published values. Only the source masses, the distance and the peak strain (which sets the orientation factor) are taken from the event; everything else comes out of the simulation and the search.</p>
+<div class="cmp" id="cmp"></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+<h2>How it works</h2>
+<ul class="m">
+<li><b>Inspiral.</b> Post-Newtonian energy balance to 3.5PN order (TaylorT4), integrated with RK4 from 20 Hz until Mω = 0.18, where it still tracks numerical relativity well for comparable masses.</li>
+<li><b>Merger and ringdown.</b> The Backwards-One-Body frequency model, matched to the inspiral in frequency and its rate of change, ends exactly on the ℓ=m=2 quasi-normal mode of the remnant. The amplitude peak is set to the numerical-relativity value |rh₂₂/M| ≈ 1.5η.</li>
+<li><b>Remnant.</b> Final spin and radiated energy from non-spinning numerical-relativity fits; ringdown frequency and damping from the Berti–Cardoso–Will fits.</li>
+<li><b>Cosmology.</b> Distance is turned into redshift with flat ΛCDM (H₀ = 67.7, Ωm = 0.31); the detectors see masses stretched by 1 + z.</li>
+<li><b>Noise.</b> Gaussian noise coloured by an O1-shaped spectrum (the Advanced LIGO design fit with a steeper seismic wall), scaled to each detector's binary-neutron-star range, plus narrow lines. The search never sees the true spectrum: it estimates it with Welch's method from 128 s of separate data.</li>
+<li><b>Search.</b> About 300 templates spanning chirp mass 8–80 M⊙ and mass ratio 1–3, then a finer grid around the best one. Each is filtered against both detectors via FFT; candidates must agree within 12 ms, are re-weighted by an 8-bin χ² test (which suppresses glitches), and the network SNR is the quadrature sum.</li>
+</ul>
+</div>
+<div>
+<h2>What it leaves out</h2>
+<ul class="m">
+<li><b>Spins and higher modes.</b> Only non-spinning, quadrupole (ℓ=m=2) waveforms. GW150914's spins were small, so this matters little here.</li>
+<li><b>Calibrated merger.</b> The merger is a fitted analytic model, not a numerical-relativity waveform; expect percent-level phase errors near the peak.</li>
+<li><b>Real noise.</b> Real detector noise is non-stationary and full of glitch families; here it is stationary apart from the optional glitch.</li>
+<li><b>Full parameter estimation.</b> The masses come from the best template, not from a Bayesian posterior, and the sky position is folded into one orientation factor.</li>
+</ul>
+<h2 style="margin-top:24px">Sources</h2>
+<ul class="m">
+<li><a href="https://doi.org/10.1103/PhysRevLett.116.061102">Abbott et al. 2016, Observation of gravitational waves from a binary black hole merger</a></li>
+<li><a href="https://doi.org/10.1103/PhysRevLett.116.241102">Abbott et al. 2016, Properties of the binary black hole merger GW150914</a></li>
+<li><a href="https://doi.org/10.1103/PhysRevD.93.122003">Abbott et al. 2016, GW150914: first results from the search for binary black hole coalescence</a></li>
+<li><a href="https://doi.org/10.1103/PhysRevLett.116.221101">Abbott et al. 2016, Tests of general relativity with GW150914</a></li>
+<li><a href="https://doi.org/10.1103/PhysRevLett.122.191101">McWilliams 2019, Analytical black-hole binary merger waveforms</a></li>
+<li><a href="https://doi.org/10.1103/PhysRevD.73.064030">Berti, Cardoso and Will 2006, quasi-normal-mode fits</a></li>
+<li><a href="https://dcc.ligo.org/LIGO-T0900288/public">LIGO T0900288, Advanced LIGO noise curves</a></li>
+</ul>
+</div>
+</div></section>
+<footer class="band" style="padding-top:0"><div class="wrap">A teaching simulation. All detector data on this page is simulated; none of it is real LIGO data.</div></footer>
+
+<script>
+// Gravitational-wave physics core: waveform, noise, matched filter.
+// Units: seconds. G=c=1 with masses converted to seconds.
+const MSUN = 4.925491e-6;          // G Msun / c^3 [s]
+const MPC = 3.085678e22 / 299792458; // 1 Mpc / c [s]
+const GAMMA_E = 0.5772156649;
+
+// ---- FFT (in place, radix-2) ----
+function fft(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let b = n >> 1;
+    for (; j & b; b >>= 1) j ^= b;
+    j ^= b;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const a = i + k, b = a + h;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+
+// ---- Remnant: final spin and mass (non-spinning fits) and l=m=2 n=0 QNM ----
+function remnant(m1, m2) {
+  const M = m1 + m2, eta = m1 * m2 / M / M;
+  const af = Math.sqrt(12) * eta - 3.871 * eta ** 2 + 4.028 * eta ** 3;      // Rezzolla et al. 2008
+  const erad = (1 - Math.sqrt(8 / 9)) * eta + 0.498 * eta ** 2;               // fraction of M radiated
+  const Mf = M * (1 - erad);
+  const wR = (1.5251 - 1.1568 * (1 - af) ** 0.1292) / (Mf * MSUN);            // Berti, Cardoso, Will 2006
+  const Q = 0.7 + 1.4187 * (1 - af) ** -0.499;
+  const tau = 2 * Q / wR;
+  return { af, Mf, erad, wqnm: wR, tau, fqnm: wR / 2 / Math.PI };
+}
+
+// ---- Time-domain IMR waveform ----
+// Inspiral: TaylorT4 at 3.5PN. Merger-ringdown: Backwards-One-Body (McWilliams 2019)
+// frequency evolution, matched in frequency and its derivative, ending on the QNM.
+function xdot(x, eta, Ms) {
+  const pi = Math.PI, e2 = eta * eta, e3 = e2 * eta;
+  const c2 = -743 / 336 - 11 / 4 * eta;
+  const c3 = 4 * pi;
+  const c4 = 34103 / 18144 + 13661 / 2016 * eta + 59 / 18 * e2;
+  const c5 = -(4159 / 672 + 189 / 8 * eta) * pi;
+  const c6 = 16447322263 / 139708800 - 1712 / 105 * GAMMA_E + 16 / 3 * pi * pi
+    + (-56198689 / 217728 + 451 / 48 * pi * pi) * eta + 541 / 896 * e2 - 5605 / 2592 * e3
+    - 856 / 105 * Math.log(16 * x);
+  const c7 = (-4415 / 4032 + 358675 / 6048 * eta + 91495 / 1512 * e2) * pi;
+  const s = Math.sqrt(x);
+  return 64 / 5 * eta / Ms * x ** 5 * (1 + c2 * x + c3 * x * s + c4 * x * x + c5 * x * x * s + c6 * x ** 3 + c7 * x ** 3 * s);
+}
+
+// Returns { t, amp, phase, freq } sampled at fs, starting at f_low (GW), amplitude for 1 Mpc face-on.
+function waveform(m1, m2, fs, flow) {
+  const M = m1 + m2, eta = m1 * m2 / M / M, Ms = M * MSUN, dt = 1 / fs;
+  const rem = remnant(m1, m2);
+  const wq = rem.wqnm, tq = rem.tau;
+  let x = (Math.PI * Ms * flow) ** (2 / 3);
+  const wMatch = 0.18 / Ms; // GW angular frequency where TaylorT4 hands over to the merger model
+  const A = [], P = [], F = [];
+  let phi = 0;
+  const amp = (xx) => 4 * eta * Ms * xx / MPC;
+  // RK4 in x
+  const f = (xx) => xdot(xx, eta, Ms);
+  let guard = 0;
+  while (true) {
+    const w = 2 * x ** 1.5 / Ms;
+    if (w >= wMatch || guard++ > 4e6) break;
+    A.push(amp(x)); P.push(phi); F.push(w / 2 / Math.PI);
+    const k1 = f(x), k2 = f(x + k1 * dt / 2), k3 = f(x + k2 * dt / 2), k4 = f(x + k3 * dt);
+    const xn = x + dt * (k1 + 2 * k2 + 2 * k3 + k4) / 6;
+    phi += dt * (x ** 1.5 + xn ** 1.5) / Ms; // GW phase = 2*orbital phase
+    x = xn;
+  }
+  // match point
+  const wm = 2 * x ** 1.5 / Ms;
+  const wdot = 3 * Math.sqrt(x) * f(x) / Ms;
+  const Am = amp(x), Adot = 4 * eta * Ms * f(x) / MPC;
+  // BOB in orbital frequency Omega = w/2: Omega^4 = O0^4 + (Oq^4 - O0^4)(1+tanh s)/2, s=(t-tp)/tau
+  const Om = wm / 2, Odot = wdot / 2, Oq = wq / 2, tau = tq;
+  let u = 2 * Om ** 3 * Odot * tau / (Oq ** 4 - Om ** 4);
+  u = Math.min(u, 0.999 * Om ** 4 / Oq ** 4);
+  const O04 = (Om ** 4 - Oq ** 4 * u) / (1 - u);
+  const dF = Oq ** 4 - O04;
+  const s0 = Math.atanh(2 * u - 1); // s at the match point
+  // Amplitude: the PN amplitude evaluated on the merger frequency, times a ringdown
+  // factor 1/(1+e^{(t-tc)/tau}) so the tail decays as the QNM. tc is set so the peak
+  // reaches the numerical-relativity value |r h22/M| ~ 1.5 eta (non-spinning fits).
+  const Om_s = (s) => Math.pow(O04 + dF * (1 + Math.tanh(s)) / 2, 0.25);
+  const ampW = (s) => amp((Ms * Om_s(s)) ** (2 / 3));
+  const Apk = 1.5 * eta * Math.sqrt(5 / 4 / Math.PI) * Ms / MPC;
+  const grid = []; for (let q = s0; q < s0 + 40; q += 0.02) grid.push([q, ampW(q)]);
+  const peakOf = (c) => { let m = 0; for (const [q, a] of grid) { const v = a / (1 + Math.exp(q - c)); if (v > m) m = v; } return m; };
+  let lo = s0, hi = s0 + 40;
+  for (let it = 0; it < 40; it++) { const c = (lo + hi) / 2; if (peakOf(c) > Apk) hi = c; else lo = c; }
+  const sc = (lo + hi) / 2;
+  const Cm = Am / (ampW(s0) / (1 + Math.exp(s0 - sc)));
+  let s = s0;
+  const ds = dt / tau;
+  const iMerge = A.length;
+  let peakI = iMerge, peakA = 0;
+  while (true) {
+    const h = Cm * ampW(s) / (1 + Math.exp(s - sc));
+    const w = 2 * Om_s(s);
+    A.push(h); P.push(phi); F.push(w / 2 / Math.PI);
+    if (h > peakA) { peakA = h; peakI = A.length - 1; }
+    phi += w * dt;
+    s += ds;
+    if (s > sc + 10) break;
+  }
+  return { amp: A, phase: P, freq: F, iMerge, iPeak: peakI, rem, eta, M, Mc: M * eta ** 0.6 };
+}
+
+// ---- Detector noise ----
+// aLIGO design (zero-detuned high power) analytic fit, Ajith 2011, and an O1-like curve.
+function psdDesign(f) {
+  const x = f / 215;
+  return 1e-49 * (x ** -4.14 - 5 / x / x + 111 * (1 - x * x + x ** 4 / 2) / (1 + x * x / 2));
+}
+function psdO1shape(f) {
+  return psdDesign(f) * (1 + (30 / f) ** 4);
+}
+
+// BNS (1.4+1.4) range in Mpc for a PSD function, SNR 8, orientation-averaged (horizon/2.264)
+function bnsRange(psd, flow) {
+  const Mc = 1.2188 * MSUN, fisco = 1 / (6 ** 1.5 * Math.PI * 2.8 * MSUN);
+  let I = 0; const df = 0.25;
+  for (let f = flow; f < fisco; f += df) I += f ** (-7 / 3) / psd(f) * df;
+  const hor = Math.sqrt(4 * 5 / 24 * Math.PI ** (-4 / 3) * Mc ** (5 / 3) * I) / 8 / MPC;
+  return hor / 2.264;
+}
+
+if (typeof module !== 'undefined') module.exports = { fft, remnant, waveform, psdDesign, psdO1shape, bnsRange, MSUN, MPC };
+
+</script>
+<script>
+// Detector data and search: noise, PSD estimation, matched filtering, chi-squared, template bank.
+// Needs physics.js loaded first (fft, waveform, psdO1shape, bnsRange, MSUN, MPC).
+const FS = 4096, TSEG = 8, NSEG = FS * TSEG, FLOW = 20;
+if (typeof require !== 'undefined' && typeof fft === 'undefined') Object.assign(globalThis, require('./physics.js'));
+
+// Flat LambdaCDM (Planck 2015-like) luminosity distance -> redshift
+function redshiftOf(DL) {
+  const H0 = 67.7, Om = 0.31, cH = 299792.458 / H0;
+  const dl = (z) => { let s = 0, n = 200; for (let i = 0; i < n; i++) { const zz = (i + 0.5) * z / n; s += 1 / Math.sqrt(Om * (1 + zz) ** 3 + 1 - Om); } return (1 + z) * cH * s * z / n; };
+  let lo = 0, hi = 3;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (dl(m) > DL) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+
+// Seeded Gaussian random numbers
+function rng(seed) {
+  let a = seed >>> 0, spare = null;
+  const u = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  return () => {
+    if (spare !== null) { const s = spare; spare = null; return s; }
+    let x, y, r;
+    do { x = 2 * u() - 1; y = 2 * u() - 1; r = x * x + y * y; } while (r >= 1 || r === 0);
+    const m = Math.sqrt(-2 * Math.log(r) / r); spare = y * m; return x * m;
+  };
+}
+
+// True detector PSD: O1-like broadband curve scaled to a BNS range, plus narrow lines
+const LINES = [[35.9, 4e3], [60, 3e4], [120, 2e3], [180, 2e3], [331.9, 3e3], [500.2, 5e4], [502.6, 3e4], [1000.4, 2e4]];
+function makePSD(rangeMpc) {
+  const r0 = bnsRange(psdO1shape, 10), sc = (r0 / rangeMpc) ** 2;
+  return (f) => {
+    if (f < 8) f = 8;
+    let s = psdO1shape(f) * sc, l = 0;
+    for (const [f0, a] of LINES) { const u = (f - f0) / 0.12; if (u * u < 60) l += a * Math.exp(-u * u / 2); }
+    return s * (1 + l);
+  };
+}
+
+// Coloured Gaussian noise of length n (power of 2) for a one-sided PSD
+function colouredNoise(n, psd, rand) {
+  const re = new Float64Array(n), im = new Float64Array(n), df = FS / n;
+  for (let k = 1; k < n / 2; k++) {
+    const s = Math.sqrt(n * FS * psd(k * df) / 4);
+    re[k] = s * rand(); im[k] = s * rand();
+    re[n - k] = re[k]; im[n - k] = -im[k];
+  }
+  fft(re, im, true);
+  for (let i = 0; i < n; i++) re[i] /= n;
+  return re;
+}
+
+// Welch PSD estimate (Hann, 4 s segments, 50% overlap), returned on the analysis grid df = 1/TSEG
+function welch(x) { // 128 s of data keeps the 1/S bias near 2%
+  const L = FS * 4, w = new Float64Array(L);
+  let w2 = 0;
+  for (let i = 0; i < L; i++) { w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / L); w2 += w[i] * w[i]; }
+  const acc = new Float64Array(L / 2 + 1); let m = 0;
+  for (let s = 0; s + L <= x.length; s += L / 2) {
+    const re = new Float64Array(L), im = new Float64Array(L);
+    for (let i = 0; i < L; i++) re[i] = x[s + i] * w[i];
+    fft(re, im, false);
+    for (let k = 0; k <= L / 2; k++) acc[k] += 2 * (re[k] ** 2 + im[k] ** 2) / (FS * w2);
+    m++;
+  }
+  for (let k = 0; k <= L / 2; k++) acc[k] /= m;
+  const out = new Float64Array(NSEG / 2 + 1), r = L / NSEG;
+  for (let k = 0; k <= NSEG / 2; k++) { const q = k * r, i = Math.floor(q), f = q - i; out[k] = i + 1 <= L / 2 ? acc[i] * (1 - f) + acc[i + 1] * f : acc[L / 2]; }
+  return out;
+}
+
+// Real time series (length NSEG) -> one-sided spectrum arrays (continuous-FT normalisation, * dt)
+function spectrum(x, taper) {
+  const re = Float64Array.from(x), im = new Float64Array(NSEG);
+  if (taper) { const L = FS / 2; for (let i = 0; i < L; i++) { const w = 0.5 - 0.5 * Math.cos(Math.PI * i / L); re[i] *= w; re[NSEG - 1 - i] *= w; } }
+  fft(re, im, false);
+  for (let i = 0; i < NSEG; i++) { re[i] /= FS; im[i] /= FS; }
+  return { re, im };
+}
+
+// Template: unit-distance (1 Mpc), face-on waveform at the start of the segment, tapered start.
+// Returns its spectrum and the sample of its amplitude peak.
+function templateSpectrum(m1, m2) {
+  const w = waveform(m1, m2, FS, FLOW);
+  const n = Math.min(w.amp.length, NSEG), x = new Float64Array(NSEG), tap = Math.min(400, n >> 2);
+  for (let i = 0; i < n; i++) x[i] = (i < tap ? 0.5 - 0.5 * Math.cos(Math.PI * i / tap) : 1) * w.amp[i] * Math.cos(w.phase[i]);
+  const sp = spectrum(x);
+  return { ...sp, w, iPeak: w.iPeak, len: n };
+}
+
+// sigma^2 = 4 sum |h|^2/S df over f >= FLOW
+function sigma2(h, S) {
+  const df = 1 / TSEG; let s = 0;
+  for (let k = Math.ceil(FLOW * TSEG); k < NSEG / 2; k++) s += (h.re[k] ** 2 + h.im[k] ** 2) / S[k];
+  return 4 * s * df;
+}
+
+// Complex matched-filter output z(t) = 4 sum d h* / S df e^{2 pi i f t}; returns |z|/sigma and z
+function matchedFilter(d, h, S) {
+  const df = 1 / TSEG, re = new Float64Array(NSEG), im = new Float64Array(NSEG), k0 = Math.ceil(FLOW * TSEG);
+  for (let k = k0; k < NSEG / 2; k++) {
+    const a = d.re[k], b = d.im[k], c = h.re[k], e = -h.im[k], s = 4 * df / S[k];
+    re[k] = (a * c - b * e) * s; im[k] = (a * e + b * c) * s;
+  }
+  fft(re, im, true);
+  const sg = Math.sqrt(sigma2(h, S)), rho = new Float64Array(NSEG);
+  for (let i = 0; i < NSEG; i++) rho[i] = Math.hypot(re[i], im[i]) / sg;
+  return { rho, zr: re, zi: im, sigma: sg };
+}
+
+// Allen chi-squared at sample j with p bins of equal sigma^2
+function chisq(d, h, S, j, p = 8) {
+  const df = 1 / TSEG, k0 = Math.ceil(FLOW * TSEG), tot = sigma2(h, S);
+  const zr = new Float64Array(p), zi = new Float64Array(p);
+  let cum = 0, b = 0;
+  for (let k = k0; k < NSEG / 2; k++) {
+    const hh = (h.re[k] ** 2 + h.im[k] ** 2) / S[k] * 4 * df;
+    const a = d.re[k], bb = d.im[k], c = h.re[k], e = -h.im[k], s = 4 * df / S[k];
+    const xr = (a * c - bb * e) * s, xi = (a * e + bb * c) * s, ph = 2 * Math.PI * k * j / NSEG;
+    const cr = Math.cos(ph), ci = Math.sin(ph);
+    zr[b] += xr * cr - xi * ci; zi[b] += xr * ci + xi * cr;
+    cum += hh; if (cum > tot * (b + 1) / p && b < p - 1) b++;
+  }
+  let Zr = 0, Zi = 0; for (let i = 0; i < p; i++) { Zr += zr[i]; Zi += zi[i]; }
+  let c2 = 0; for (let i = 0; i < p; i++) c2 += (zr[i] - Zr / p) ** 2 + (zi[i] - Zi / p) ** 2;
+  return p * c2 / tot; // ~ chi^2 with 2p-2 dof for a matching signal in Gaussian noise
+}
+
+// Re-weighted SNR (Babak et al. 2013)
+function newSNR(rho, chi2, p = 8) {
+  const r = chi2 / (2 * p - 2);
+  return r <= 1 ? rho : rho / Math.pow((1 + r ** 3) / 2, 1 / 6);
+}
+
+// Local maxima of rho, separated by at least sep samples, highest first
+function peaks(rho, count, sep, lo = 0, hi = NSEG) {
+  const out = [];
+  const used = new Uint8Array(NSEG);
+  for (let c = 0; c < count; c++) {
+    let best = -1, bi = -1;
+    for (let i = lo; i < hi; i++) if (!used[i] && rho[i] > best) { best = rho[i]; bi = i; }
+    if (bi < 0) break;
+    out.push(bi);
+    for (let i = Math.max(0, bi - sep); i < Math.min(NSEG, bi + sep); i++) used[i] = 1;
+  }
+  return out;
+}
+
+// Bank of (Mc, q) in the detector frame; denser spacing at low chirp mass
+function makeBank(mcMin, mcMax) {
+  const bank = [], qs = [1, 1.4, 2, 3];
+  for (let mc = mcMin; mc <= mcMax; mc *= 1.03) {
+    for (const q of qs) {
+      const eta = q / (1 + q) ** 2, M = mc / eta ** 0.6, m1 = M * q / (1 + q), m2 = M / (1 + q);
+      if (m2 < 4) continue;
+      bank.push({ mc, q, m1, m2 });
+    }
+  }
+  return bank;
+}
+
+if (typeof module !== 'undefined') module.exports = { FS, TSEG, NSEG, FLOW, redshiftOf, rng, makePSD, colouredNoise, welch, spectrum, templateSpectrum, sigma2, matchedFilter, chisq, newSNR, peaks, makeBank };
+
+</script>
+<script>
+{
+const $ = (i) => document.getElementById(i);
+const SYS = "system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+const css = getComputedStyle(document.documentElement);
+const C = (n) => css.getPropertyValue(n).trim();
+const COL = { h1: C('--h1'), l1: C('--l1'), acc: C('--acc'), tpl: C('--tpl'), noise: C('--noise'), mute: C('--mute'), line: C('--line'), ink: C('--ink') };
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d) : '–';
+const sci = (v) => { if (!Number.isFinite(v) || v === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(v))); return (v / 10 ** e).toFixed(1) + '×10' + String(e).split('').map(c => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]).join(''); };
+
+// ---------- tiny chart helper ----------
+const charts = new Map();
+function niceTicks(a, b, n) {
+  const span = b - a, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const out = []; for (let v = Math.ceil(a / step) * step; v <= b + step * 1e-9; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+function logTicks(a, b) {
+  const out = [];
+  for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= a && v <= b) out.push(v); }
+  return out;
+}
+function draw(cv) {
+  const o = charts.get(cv); if (!o) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = +cv.dataset.h || 240;
+  cv.style.height = H + 'px';
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const L = o.left ?? 56, R = 10, T = 8, B = 34, pw = W - L - R, ph = H - T - B;
+  const tx = o.xlog ? (v) => L + pw * Math.log(v / o.xr[0]) / Math.log(o.xr[1] / o.xr[0]) : (v) => L + pw * (v - o.xr[0]) / (o.xr[1] - o.xr[0]);
+  const ty = o.ylog ? (v) => T + ph * (1 - Math.log(v / o.yr[0]) / Math.log(o.yr[1] / o.yr[0])) : (v) => T + ph * (1 - (v - o.yr[0]) / (o.yr[1] - o.yr[0]));
+  g.font = '13px ' + SYS; g.fillStyle = COL.mute; g.strokeStyle = COL.line; g.lineWidth = 1;
+  const xt = o.xlog ? logTicks(...o.xr) : niceTicks(...o.xr, Math.max(3, Math.floor(pw / 80)));
+  const yt = o.ylog ? logTicks(...o.yr).filter((v, i, a) => a.length < 8 || /^1/.test(v.toExponential())) : niceTicks(...o.yr, Math.max(3, Math.floor(ph / 50)));
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  let lastX = -1e9;
+  for (const v of xt) { const x = tx(v); g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke(); const s = (o.xf || String)(v); const w = g.measureText(s).width; if (x - w / 2 > lastX + 6 && x + w / 2 <= W) { g.fillText(s, x, T + ph + 6); lastX = x + w / 2; } }
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (const v of yt) { const y = ty(v); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.fillText((o.yf || String)(v), L - 6, y); }
+  if (o.xl) { g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(o.xl, L + pw, H - 1); }
+  if (o.yl) { g.save(); g.translate(12, T + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.yl, 0, 0); g.restore(); }
+  g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+  if (o.image) g.drawImage(o.image, L, T, pw, ph);
+  for (const b of o.bands || []) { g.fillStyle = b.c; g.fillRect(tx(b.x0), T, tx(b.x1) - tx(b.x0), ph); }
+  for (const s of o.series || []) {
+    g.strokeStyle = s.c; g.fillStyle = s.c; g.lineWidth = s.w || 1.5; g.setLineDash(s.dash || []); g.globalAlpha = s.a ?? 1;
+    const n = s.x.length;
+    if (s.pts) { for (let i = 0; i < n; i++) { g.beginPath(); g.arc(tx(s.x[i]), ty(s.y[i]), s.r || 2.5, 0, 7); g.fill(); } }
+    else {
+      g.beginPath(); let pen = false, col = null, ymin = 0, ymax = 0, ylast = 0;
+      const flush = () => { if (col !== null) { g.lineTo(col, ymin); g.lineTo(col, ymax); g.lineTo(col, ylast); } };
+      for (let i = 0; i < n; i++) {
+        const xv = s.x[i], yv = s.y[i];
+        if (!(Number.isFinite(yv)) || (o.ylog && yv <= 0) || (o.xlog && xv <= 0)) { flush(); col = null; pen = false; continue; }
+        const x = tx(xv), y = ty(yv), c = Math.round(x);
+        if (!pen) { g.moveTo(x, y); pen = true; col = c; ymin = ymax = ylast = y; continue; }
+        if (c === col) { if (y < ymin) ymin = y; if (y > ymax) ymax = y; ylast = y; continue; }
+        flush(); g.lineTo(x, y); col = c; ymin = ymax = ylast = y;
+      }
+      flush();
+      g.stroke();
+    }
+    g.setLineDash([]); g.globalAlpha = 1;
+  }
+  for (const v of o.vlines || []) { g.strokeStyle = v.c; g.lineWidth = v.w || 1.5; g.setLineDash(v.dash || []); g.beginPath(); g.moveTo(tx(v.x), T); g.lineTo(tx(v.x), T + ph); g.stroke(); g.setLineDash([]); }
+  for (const t of o.labels || []) { g.fillStyle = t.c || COL.ink; g.font = (t.b ? '600 ' : '') + '13px ' + SYS; g.textAlign = t.al || 'left'; g.textBaseline = 'top'; g.fillText(t.s, tx(t.x) + (t.dx || 0), t.y != null ? ty(t.y) : T + 4); }
+  g.restore();
+}
+function plot(id, o) { const cv = $(id); charts.set(cv, o); draw(cv); }
+const ro = new ResizeObserver((es) => { for (const e of es) draw(e.target); if (orbitState) drawOrbit(); });
+document.querySelectorAll('canvas.chart').forEach(c => ro.observe(c));
+
+// ---------- parameters ----------
+const ids = ['m1', 'm2', 'dist', 'orient', 'rH', 'rL'];
+const P = () => { const o = {}; for (const i of ids) o[i] = +$(i).value; o.glitch = $('glitch').checked; o.seed = (+$('seed').value | 0) || 1; return o; };
+function showVals() {
+  const p = P();
+  $('m1o').textContent = p.m1 + ' M⊙'; $('m2o').textContent = p.m2 + ' M⊙';
+  $('disto').textContent = p.dist + ' Mpc (z = ' + fmt(redshiftOf(p.dist), 3) + ')';
+  $('oriento').textContent = fmt(p.orient, 2);
+  $('rHo').textContent = p.rH + ' Mpc'; $('rLo').textContent = p.rL + ' Mpc';
+}
+function gwOrient() { // orientation that makes the noise-free peak strain 1.0e-21, as reported for GW150914
+  const z = redshiftOf(410), w = waveform(36 * (1 + z), 29 * (1 + z), FS, FLOW);
+  return Math.min(1, 1.0e-21 / (w.amp[w.iPeak] / 410));
+}
+const presets = {
+  pGW: () => ({ m1: 36, m2: 29, dist: 410, orient: +gwOrient().toFixed(2), rH: 75, rL: 65 }),
+  pLight: () => ({ m1: 14, m2: 11, dist: 300, orient: 0.6, rH: 75, rL: 65 }),
+  pHeavy: () => ({ m1: 55, m2: 45, dist: 1200, orient: 0.7, rH: 75, rL: 65 }),
+};
+function setPressed(k) { for (const b of Object.keys(presets)) $(b).setAttribute('aria-pressed', String(b === k)); }
+for (const k of Object.keys(presets)) $(k).addEventListener('click', () => {
+  const v = presets[k](); for (const i in v) $(i).value = v[i]; $('glitch').checked = false; setPressed(k); showVals(); prepare(); runSearch();
+});
+for (const i of ids) $(i).addEventListener('input', () => { setPressed(null); showVals(); prepareSoon(); $('status').textContent = 'Settings changed. Press Run search to search the new data.'; });
+$('glitch').addEventListener('change', () => setPressed(null));
+$('run').addEventListener('click', () => runSearch());
+
+// ---------- signal preparation (noise-free) ----------
+let sig = null, prepTimer = 0;
+function prepareSoon() { clearTimeout(prepTimer); prepTimer = setTimeout(prepare, 120); }
+function prepare() {
+  const p = P(), z = redshiftOf(p.dist);
+  const a = Math.max(p.m1, p.m2), b = Math.min(p.m1, p.m2);
+  const md1 = a * (1 + z), md2 = b * (1 + z);
+  const T = templateSpectrum(md1, md2), w = T.w;
+  const scale = p.orient / p.dist;
+  const n = w.amp.length, t = new Float64Array(n), h = new Float64Array(n);
+  for (let i = 0; i < n; i++) { t[i] = (i - w.iPeak) / FS; h[i] = scale * w.amp[i] * Math.cos(w.phase[i]); }
+  sig = { p, z, md1, md2, ms1: a, ms2: b, T, w, t, h, scale };
+  drawWaveform(); drawASD(); initOrbit();
+}
+
+function drawWaveform() {
+  const { w, t, h, z, p, ms1, ms2 } = sig;
+  const peak = w.amp[w.iPeak] * sig.scale, Ms = w.M * MSUN;
+  const tm = (w.iMerge - w.iPeak) / FS;
+  const hmax = peak * 1.15;
+  plot('cWave', {
+    xr: [-0.25, 0.05], yr: [-hmax, hmax], series: [{ x: t, y: h, c: COL.acc, w: 1.6 }],
+    bands: [{ x0: -1, x1: tm, c: '#ffffff05' }, { x0: tm, x1: 0, c: '#ffffff0d' }, { x0: 0, x1: 1, c: '#ff7a5914' }],
+    labels: [{ x: -0.245, s: 'Inspiral', c: COL.mute }, { x: Math.max(tm, -0.24), dx: 4, s: 'Merger', c: COL.mute, y: -hmax * 0.82 }, { x: 0.002, s: 'Ringdown', c: COL.mute }],
+    xl: 'seconds from peak', yf: (v) => v === 0 ? '0' : (v * 1e21).toFixed(1), yl: 'strain ×10⁻²¹', xf: (v) => v.toFixed(2)
+  });
+  // frequency track and Newtonian chirp
+  const fN = Array.from(t, (tt) => { const tau = -tt; if (tau <= 0) return NaN; const Mc = w.Mc * MSUN; return (1 / Math.PI) * (5 / 256 / tau) ** 0.375 * Mc ** -0.625; });
+  const tStart = t[0];
+  plot('cFreq', {
+    xr: [Math.max(tStart, -2), 0.05], yr: [15, Math.min(1500, w.rem.fqnm * 1.6)], ylog: true,
+    series: [{ x: t, y: fN, c: COL.mute, w: 1.2, dash: [4, 4] }, { x: t, y: w.freq, c: COL.acc, w: 2 }],
+    labels: [{ x: 0.0, dx: -6, al: 'right', y: w.rem.fqnm, s: 'ringdown ' + fmt(w.rem.fqnm, 0) + ' Hz', c: COL.ink }],
+    xl: 'seconds from peak', yl: 'frequency (Hz)', xf: (v) => v.toFixed(v < -0.5 ? 1 : 2)
+  });
+  const eRad = w.rem.erad * (ms1 + ms2);
+  const cyc = (w.phase[w.phase.length - 1]) / 2 / Math.PI;
+  $('figs2').innerHTML = [
+    ['Chirp mass, source frame', fmt(w.Mc / (1 + z), 1) + ' M⊙', 'detector frame ' + fmt(w.Mc, 1) + ' M⊙'],
+    ['Final black hole', fmt(w.rem.Mf / (1 + z), 1) + ' M⊙', 'spin ' + fmt(w.rem.af, 2)],
+    ['Energy radiated', fmt(eRad, 1) + ' M⊙c²', fmt(w.rem.erad * 100, 1) + '% of the total mass'],
+    ['Peak strain', sci(peak), 'at ' + fmt(w.freq[w.iPeak], 0) + ' Hz'],
+    ['Ringdown', fmt(w.rem.fqnm, 0) + ' Hz', 'damping time ' + fmt(w.rem.tau * 1e3, 1) + ' ms'],
+    ['Cycles above 20 Hz', fmt(cyc, 0), fmt((w.iPeak) / FS, 2) + ' s in band'],
+  ].map(([a, b, c]) => `<div class="fig"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
+}
+
+// ---------- noise and the signal spectrum ----------
+let detCache = null;
+function detectors() {
+  const p = P();
+  const key = [p.rH, p.rL, p.seed].join();
+  if (detCache && detCache.key === key) return detCache;
+  const out = { key };
+  [['H', p.rH, 1], ['L', p.rL, 2]].forEach(([d, r, k]) => {
+    const S = makePSD(r), rand = rng(p.seed * 7 + k);
+    const off = colouredNoise(FS * 128, S, rand);
+    const Sest = welch(off);
+    const n = colouredNoise(NSEG, S, rand);
+    const St = new Float64Array(NSEG / 2 + 1); for (let i = 1; i <= NSEG / 2; i++) St[i] = S(i / TSEG);
+    out[d] = { S, Sest, St, n, range: r };
+  });
+  detCache = out; return out;
+}
+function drawASD() {
+  const D = detectors(), T = sig.T, k = [], aH = [], aL = [], aD = [], hs = [];
+  for (let i = 80; i < NSEG / 2; i += (i < 800 ? 1 : 2)) {
+    const f = i / TSEG; k.push(f);
+    aH.push(Math.sqrt(D.H.Sest[i])); aL.push(Math.sqrt(D.L.Sest[i])); aD.push(Math.sqrt(psdDesign(f)));
+    hs.push(2 * Math.hypot(T.re[i], T.im[i]) * sig.scale * Math.sqrt(f));
+  }
+  plot('cASD', {
+    xr: [10, 2000], yr: [1e-24, 1e-20], xlog: true, ylog: true, left: 62,
+    series: [{ x: k, y: aD, c: COL.noise, w: 1.5 }, { x: k, y: aL, c: COL.l1, w: 1 }, { x: k, y: aH, c: COL.h1, w: 1 }, { x: k, y: hs, c: COL.acc, w: 2.5 }],
+    xl: 'frequency (Hz)', yl: 'strain per √Hz', yf: (v) => sci(v), xf: (v) => String(v)
+  });
+}
+
+// ---------- search ----------
+let running = 0, last = null;
+const tick = () => new Promise((r) => setTimeout(r, 0));
+function inject(D, p) {
+  const T = sig.T, w = sig.w, data = {};
+  const tPeak = 6.0, dtL = -0.0069; // GW150914 reached Livingston 6.9 ms before Hanford
+  for (const [d, sh, sgn] of [['H', 0, 1], ['L', Math.round(dtL * FS), -1]]) {
+    const x = Float64Array.from(D[d].n), s = new Float64Array(NSEG), t0 = Math.round(tPeak * FS) - w.iPeak + sh;
+    for (let i = 0; i < T.len; i++) { const tap = i < 400 ? 0.5 - 0.5 * Math.cos(Math.PI * i / 400) : 1; const j = t0 + i; if (j >= 0 && j < NSEG) s[j] = sgn * sig.scale * tap * w.amp[i] * Math.cos(w.phase[i]); }
+    for (let i = 0; i < NSEG; i++) x[i] += s[i];
+    if (d === 'H' && p.glitch) { // a sine-Gaussian "blip", SNR about 40 in H1
+      const f0 = 110, tg = 3.1, tau = 6 / (Math.SQRT2 * Math.PI * f0), g = new Float64Array(NSEG);
+      for (let i = 0; i < NSEG; i++) { const tt = i / FS - tg; if (Math.abs(tt) < 6 * tau) g[i] = Math.exp(-tt * tt / (2 * tau * tau)) * Math.sin(2 * Math.PI * f0 * tt); }
+      const gs = spectrum(g), a = 40 / Math.sqrt(sigma2(gs, D.H.St));
+      for (let i = 0; i < NSEG; i++) x[i] += a * g[i];
+    }
+    data[d] = { x, s, spec: spectrum(x), t0, expect: sig.scale * Math.sqrt(sigma2(T, D[d].St)) };
+  }
+  return data;
+}
+function evalTemplate(T, data, D, keep) {
+  const lo = Math.round(0.6 * FS) - T.iPeak, hi = Math.round(7.6 * FS) - T.iPeak, sep = FS / 10, win = Math.round(0.012 * FS);
+  const mH = matchedFilter(data.H.spec, T, D.H.Sest), mL = matchedFilter(data.L.spec, T, D.L.Sest);
+  let best = { net: 0 };
+  const cand = [];
+  for (const j of peaks(mH.rho, 3, sep, Math.max(0, lo), Math.min(NSEG, hi))) cand.push(['H', j]);
+  for (const j of peaks(mL.rho, 3, sep, Math.max(0, lo), Math.min(NSEG, hi))) cand.push(['L', j]);
+  for (const [d, j] of cand) {
+    const m = d === 'H' ? mL : mH; let k = j, mx = -1;
+    for (let i = Math.max(0, j - win); i < Math.min(NSEG, j + win); i++) if (m.rho[i] > mx) { mx = m.rho[i]; k = i; }
+    const jH = d === 'H' ? j : k, jL = d === 'H' ? k : j;
+    const cH = chisq(data.H.spec, T, D.H.Sest, jH), cL = chisq(data.L.spec, T, D.L.Sest, jL);
+    const nH = newSNR(mH.rho[jH], cH), nL = newSNR(mL.rho[jL], cL), net = Math.hypot(nH, nL);
+    if (net > best.net) best = { net, jH, jL, rH: mH.rho[jH], rL: mL.rho[jL], cH: cH / 14, cL: cL / 14, nH, nL };
+  }
+  if (keep) { best.mH = mH; best.mL = mL; }
+  return best;
+}
+async function runSearch() {
+  const my = ++running;
+  clearTimeout(prepTimer);
+  if (!sig || ids.some((i) => sig.p[i] !== +$(i).value)) prepare();
+  const p = P(), D = detectors(), data = inject(D, p);
+  $('run').disabled = true;
+  const bank = makeBank(8, 80), res = [];
+  const prog = (f, s) => { $('prog').style.width = (f * 100).toFixed(1) + '%'; $('status').textContent = s; };
+  let t0 = performance.now();
+  for (let i = 0; i < bank.length; i++) {
+    const b = bank[i], T = templateSpectrum(b.m1, b.m2);
+    res.push({ ...b, ...evalTemplate(T, data, D) });
+    if (performance.now() - t0 > 60) { prog(i / (bank.length + 80), `Filtering template ${i + 1} of ${bank.length}…`); await tick(); if (my !== running) return; t0 = performance.now(); }
+  }
+  let best = res.reduce((a, b) => b.net > a.net ? b : a);
+  // refine around the best template
+  const fine = [];
+  for (const q of [best.q / 1.2, best.q, best.q * 1.2]) {
+    if (q < 1 || q > 4) continue;
+    for (let s = -12; s <= 12; s++) {
+      const mc = best.mc * (1 + 0.0035 * s), eta = q / (1 + q) ** 2, M = mc / eta ** 0.6;
+      fine.push({ mc, q, m1: M * q / (1 + q), m2: M / (1 + q) });
+    }
+  }
+  for (let i = 0; i < fine.length; i++) {
+    const b = fine[i], T = templateSpectrum(b.m1, b.m2);
+    res.push({ ...b, ...evalTemplate(T, data, D), fine: true });
+    if (performance.now() - t0 > 60) { prog((bank.length + i * 80 / fine.length) / (bank.length + 80), 'Refining around the best match…'); await tick(); if (my !== running) return; t0 = performance.now(); }
+  }
+  best = res.reduce((a, b) => b.net > a.net ? b : a);
+  const T = templateSpectrum(best.m1, best.m2);
+  const full = evalTemplate(T, data, D, true);
+  last = { p, sig, D, data, res, best: { ...best, ...full, T } };
+  prog(1, `Searched ${res.length} templates. Best network SNR ${fmt(full.net, 1)}.`);
+  $('run').disabled = false;
+  showResults();
+}
+
+function whiten(spec, S, f1, f2) {
+  const re = new Float64Array(NSEG), im = new Float64Array(NSEG);
+  for (let k = 1; k < NSEG / 2; k++) {
+    const f = k / TSEG, w = f < f1 - 5 || f > f2 + 30 ? 0 : (f < f1 ? 0.5 + 0.5 * Math.cos(Math.PI * (f1 - f) / 5) : f > f2 ? 0.5 + 0.5 * Math.cos(Math.PI * (f - f2) / 30) : 1);
+    const s = w / Math.sqrt(S[k]); re[k] = spec.re[k] * s; im[k] = spec.im[k] * s; re[NSEG - k] = re[k]; im[NSEG - k] = -im[k];
+  }
+  fft(re, im, true);
+  const out = new Float64Array(NSEG), c = Math.sqrt(FS / ((f2 - f1) * TSEG) / NSEG); // unit variance for Gaussian noise
+  for (let i = 0; i < NSEG; i++) out[i] = re[i] * c;
+  return out;
+}
+function bestFit(T, mf, j, n) { // template spectrum scaled and shifted to the best-fit amplitude, phase and time
+  const sg2 = mf.sigma ** 2, ar = mf.zr[j] / sg2, ai = mf.zi[j] / sg2, re = new Float64Array(NSEG), im = new Float64Array(NSEG);
+  for (let k = 1; k < NSEG / 2; k++) {
+    const ph = -2 * Math.PI * k * j / NSEG, cr = Math.cos(ph), ci = Math.sin(ph);
+    const hr = T.re[k] * cr - T.im[k] * ci, hi = T.re[k] * ci + T.im[k] * cr;
+    re[k] = ar * hr - ai * hi; im[k] = ar * hi + ai * hr;
+  }
+  return { re, im };
+}
+function showResults() {
+  const { p, sig: s, D, data, res, best } = last;
+  const z = s.z, tH = (best.jH + best.T.iPeak) / FS, tL = (best.jL + best.T.iPeak) / FS;
+  const tWin = [tH - 0.3, tH + 0.06];
+  // raw strain
+  const idx = [], raw = [], inj = []; const a0 = Math.round((tH - 2) * FS), a1 = Math.round((tH + 0.5) * FS);
+  for (let i = a0; i < a1; i += 2) { idx.push(i / FS - tH); raw.push(data.H.x[i]); inj.push(data.H.s[i]); }
+  const rmax = Math.max(...raw.map(Math.abs)) * 1.1;
+  plot('cRaw', { xr: [-2, 0.5], yr: [-rmax, rmax], series: [{ x: idx, y: raw, c: COL.noise, w: 1 }, { x: idx, y: inj, c: COL.acc, w: 1.6 }], xl: 's from merger', yl: 'strain', yf: (v) => v === 0 ? '0' : sci(v), left: 74, xf: (v) => v.toFixed(1) });
+  // whitened
+  const wH = whiten(data.H.spec, D.H.Sest, 35, 350), wL = whiten(data.L.spec, D.L.Sest, 35, 350);
+  const fH = whiten(bestFit(best.T, best.mH, best.jH), D.H.Sest, 35, 350);
+  const sh = best.jL - best.jH;
+  const xs = [], yH = [], yL = [], yF = [];
+  for (let i = Math.round(tWin[0] * FS); i < Math.round(tWin[1] * FS); i++) { xs.push(i / FS - tH); yH.push(wH[i]); yL.push(-wL[i + sh]); yF.push(fH[i]); }
+  const wm = Math.max(4, ...yF.map(Math.abs)) * 1.6;
+  plot('cWhite', { xr: [-0.3, 0.06], yr: [-wm, wm], series: [{ x: xs, y: yL, c: COL.l1, w: 1, a: 0.8 }, { x: xs, y: yH, c: COL.h1, w: 1, a: 0.9 }, { x: xs, y: yF, c: COL.tpl, w: 2 }], xl: 's from merger', yl: 'whitened strain (σ)', xf: (v) => v.toFixed(2) });
+  // SNR series
+  const ts = [], sH = [], sL = [];
+  for (let i = 0; i < NSEG; i++) { ts.push((i + best.T.iPeak) / FS); sH.push(best.mH.rho[i]); sL.push(best.mL.rho[i]); }
+  const smax = Math.max(best.rH, best.rL, ...sH) * 1.15;
+  plot('cSNR', { xr: [0.6, 7.6], yr: [0, smax], series: [{ x: ts, y: sL, c: COL.l1, w: 1.2 }, { x: ts, y: sH, c: COL.h1, w: 1.2 }], labels: [{ x: tH, dx: -8, al: 'right', y: Math.max(best.rH, best.rL) * 1.08, s: 'merger at ' + fmt(tH, 3) + ' s', c: COL.ink }], xl: 's into segment', yl: 'SNR', xf: (v) => v.toFixed(0) });
+  // time-frequency map
+  drawTF(wHraw(data, D), tH);
+  // bank
+  const coarse = res.filter(r => !r.fine);
+  const bmax = Math.max(...res.map(r => r.net)) * 1.12;
+  plot('cBank', {
+    xr: [8, 80], xlog: true, yr: [0, bmax], series: [{ x: coarse.map(r => r.mc), y: coarse.map(r => r.net), c: COL.h1, pts: true, r: 2.5, a: 0.8 }, { x: res.filter(r => r.fine).map(r => r.mc), y: res.filter(r => r.fine).map(r => r.net), c: COL.h1, pts: true, r: 1.8, a: 0.5 }],
+    vlines: [{ x: s.w.Mc, c: COL.acc, w: 2 }, { x: best.mc, c: COL.tpl, w: 1.5, dash: [5, 4] }],
+    xl: 'detector-frame chirp mass (M⊙)', yl: 'network SNR', xf: (v) => String(v)
+  });
+  // key figures
+  const dt = (tL - tH) * 1e3, Deff = (d, mf, r) => mf.sigma / r;
+  const glitchNote = p.glitch ? ' Glitch at 3.1 s in H1.' : '';
+  $('figs').innerHTML = [
+    ['Network SNR', fmt(best.net, 1), 'expected ' + fmt(Math.hypot(data.H.expect, data.L.expect), 1), true],
+    ['SNR in H1 / L1', fmt(best.rH, 1) + ' / ' + fmt(best.rL, 1), 'χ²/dof ' + fmt(best.cH, 2) + ' / ' + fmt(best.cL, 2)],
+    ['Recovered chirp mass', fmt(best.mc, 1) + ' M⊙', 'detector frame; injected ' + fmt(s.w.Mc, 1), true],
+    ['Source-frame chirp mass', fmt(best.mc / (1 + z), 1) + ' M⊙', 'using z = ' + fmt(z, 3)],
+    ['L1 minus H1 arrival', fmt(dt, 1) + ' ms', 'injected −6.9 ms'],
+    ['Effective distance, H1', fmt(Deff('H', best.mH, best.rH), 0) + ' Mpc', 'true ' + fmt(p.dist / p.orient, 0) + ' Mpc'],
+  ].map(([a, b, c, hl]) => `<div class="fig"><span>${a}</span><b class="${hl ? 'acc' : ''}">${b}</b><small>${c}</small></div>`).join('');
+  $('findT').textContent = best.net > 8 ? `Found: network SNR ${fmt(best.net, 1)} at a chirp mass of ${fmt(best.mc, 1)} M⊙` : `Not confidently found: best network SNR only ${fmt(best.net, 1)}`;
+  $('findL').textContent = (best.net > 8 ? 'The signal is invisible in the raw strain but stands out after whitening and matched filtering. ' : 'Detection usually needs a network SNR of about 8 or more; try a closer source or more sensitive detectors. ') + 'A bank of template waveforms is correlated with each detector at every time offset; the best one gives the SNR, the arrival time and the masses.' + glitchNote;
+  drawCheck();
+}
+function wHraw(data, D) { return whiten(data.H.spec, D.H.Sest, 20, 500); }
+function drawTF(w, tH) {
+  const nT = 240, nF = 70, f0 = 20, f1 = 500, t0 = tH - 0.5, t1 = tH + 0.1, img = new Float64Array(nT * nF);
+  for (let fi = 0; fi < nF; fi++) {
+    const f = f0 * (f1 / f0) ** (fi / (nF - 1)), sd = 6 / (2 * Math.PI * f), L = Math.ceil(3 * sd * FS);
+    const cw = new Float64Array(2 * L + 1), sw = new Float64Array(2 * L + 1); let nrm = 0;
+    for (let k = -L; k <= L; k++) { const tt = k / FS, g = Math.exp(-tt * tt / (2 * sd * sd)); cw[k + L] = g * Math.cos(2 * Math.PI * f * tt); sw[k + L] = g * Math.sin(2 * Math.PI * f * tt); nrm += g * g; }
+    for (let ti = 0; ti < nT; ti++) {
+      const c = Math.round((t0 + (t1 - t0) * ti / (nT - 1)) * FS); let a = 0, b = 0;
+      for (let k = -L; k <= L; k++) { const v = w[c + k] || 0; a += v * cw[k + L]; b += v * sw[k + L]; }
+      img[(nF - 1 - fi) * nT + ti] = (a * a + b * b) / nrm;
+    }
+  }
+  let mx = 0; for (const v of img) mx = Math.max(mx, v);
+  const oc = document.createElement('canvas'); oc.width = nT; oc.height = nF;
+  const g = oc.getContext('2d'), id = g.createImageData(nT, nF);
+  const stops = [[0, [7, 10, 18]], [0.35, [40, 70, 140]], [0.65, [95, 179, 255]], [0.85, [255, 122, 89]], [1, [255, 240, 225]]];
+  for (let i = 0; i < img.length; i++) {
+    const v = Math.min(1, Math.sqrt(img[i] / mx) * 1.05);
+    let j = 0; while (j < stops.length - 2 && v > stops[j + 1][0]) j++;
+    const [pa, ca] = stops[j], [pb, cb] = stops[j + 1], u = (v - pa) / (pb - pa);
+    for (let c = 0; c < 3; c++) id.data[4 * i + c] = ca[c] + (cb[c] - ca[c]) * u;
+    id.data[4 * i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  plot('cTF', { xr: [-0.5, 0.1], yr: [f0, f1], ylog: true, image: oc, xl: 's from merger', yl: 'Hz', xf: (v) => v.toFixed(1) });
+}
+
+function drawCheck() {
+  const { p, sig: s, data, best } = last;
+  const isGW = p.m1 === 36 && p.m2 === 29 && p.dist === 410;
+  $('chkT').textContent = isGW ? 'Check against GW150914: the simulation lands on the published values' : 'Check against GW150914';
+  $('chkL').textContent = isGW ? 'This run beside the published values. Only the source masses, the distance and the peak strain (which sets the orientation factor) come from the event; everything else falls out of the simulation and the search.' : 'These rows compare against GW150914, but the current settings are not that event. Press the GW150914 preset to compare like with like.';
+  const z = s.z, w = s.w, tH = (best.jH + best.T.iPeak) / FS, tL = (best.jL + best.T.iPeak) / FS;
+  const rows = [
+    ['Detector-frame chirp mass', best.mc, 30, 2, ' M⊙', 'about 30 M⊙ (PRL 116, 061102)', 1],
+    ['Network matched-filter SNR', best.net, 24, 3, '', '24 (PRL 116, 061102)', 1],
+    ['SNR in Hanford', best.rH, 20, 2, '', 'about 20 (PRD 93, 122003)', 1],
+    ['SNR in Livingston', best.rL, 13, 2, '', 'about 13 (PRD 93, 122003)', 1],
+    ['L1 minus H1 arrival time', (tL - tH) * 1e3, -6.9, 0.5, ' ms', '−6.9 ms, ±0.5 (PRL 116, 061102)', 1],
+    ['Final mass, source frame', w.rem.Mf / (1 + z), 62, 4, ' M⊙', '62 ± 4 M⊙ (PRL 116, 061102)', 1],
+    ['Final spin', w.rem.af, 0.67, 0.06, '', '0.67, +0.05 −0.07 (PRL 116, 061102)', 2],
+    ['Energy radiated', w.rem.erad * (s.ms1 + s.ms2), 3.0, 0.5, ' M⊙c²', '3.0 ± 0.5 M⊙c² (PRL 116, 061102)', 1],
+    ['Frequency at peak', w.freq[w.iPeak], 150, 20, ' Hz', 'about 150 Hz at peak amplitude (PRL 116, 061102)', 0],
+    ['Ringdown frequency', w.rem.fqnm, 251, 8, ' Hz', 'about 250 Hz (PRL 116, 221101)', 0],
+    ['Ringdown damping time', w.rem.tau * 1e3, 4.0, 0.6, ' ms', 'about 4 ms (PRL 116, 221101)', 1],
+  ];
+  $('cmp').innerHTML = `<div class="r h"><div>Quantity</div><div>This run</div><div>Published</div><div>Difference, in units of the published uncertainty</div></div>` + rows.map(([n, v, ref, err, u, src, d]) => {
+    const k = (v - ref) / err, pos = 50 + Math.max(-3, Math.min(3, k)) / 3 * 50;
+    return `<div class="r"><div>${n}</div><div><b>${fmt(v, d)}${u}</b></div><div class="src">${src}</div><div><div class="dev"><s style="left:${50 - 50 / 3}%;width:${100 / 3}%"></s><i></i><u style="left:${pos}%"></u></div><div class="verdict">${Math.abs(k) <= 1 ? 'within the uncertainty' : Math.abs(k) <= 2 ? 'within twice the uncertainty' : 'outside twice the uncertainty'} (${k >= 0 ? '+' : ''}${fmt(k, 1)})</div></div></div>`;
+  }).join('') + `<p class="verdict" style="margin-top:10px">Uncertainties for chirp mass, SNR, peak frequency and ringdown are approximate spreads, since the papers quote those as "about". The SNR also changes with the noise seed by about ±1. Both detectors share one orientation factor here; in reality Livingston's antenna pattern caught less of GW150914 than Hanford's, which is why its published SNR is lower than this run's and pulls the network SNR above 24.</p>`;
+}
+
+// ---------- orbit animation ----------
+let orbitState = null, raf = 0;
+const stars = Array.from({ length: 160 }, (_, i) => [(i * 0.6180339) % 1, (i * 0.7548776 + 0.3) % 1, 0.2 + ((i * 0.5698403) % 1) * 0.6]);
+function initOrbit() {
+  const w = sig.w, Ms = w.M * MSUN, n = w.amp.length;
+  const orbits = w.phase[w.iPeak] / 4 / Math.PI, dmax = Math.max(0.1, orbits * 2 * Math.PI / 900);
+  const frames = []; let i = 0;
+  while (i < n - 1) { frames.push(i); const f = w.freq[Math.floor(i)]; i += i < w.iPeak ? Math.max(0.25, dmax * FS / (Math.PI * f)) : 0.6; }
+  frames.push(n - 1);
+  const r0 = 1 / (Math.PI * Ms * w.freq[0]) ** (2 / 3);
+  orbitState = { frames, f: 0, r0, view: r0 * 1.5, Ms, playing: orbitState?.playing ?? !matchMedia('(prefers-reduced-motion: reduce)').matches };
+  $('scrub').max = frames.length - 1; $('scrub').value = 0;
+  setPlay(orbitState.playing);
+  drawOrbit();
+}
+function setPlay(on) { orbitState.playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('play').setAttribute('aria-pressed', String(on)); cancelAnimationFrame(raf); if (on) raf = requestAnimationFrame(step); }
+$('play').addEventListener('click', () => { if (orbitState.f >= orbitState.frames.length - 1) orbitState.f = 0; setPlay(!orbitState.playing); });
+$('scrub').addEventListener('input', () => { orbitState.f = +$('scrub').value; setPlay(false); drawOrbit(); });
+function step() {
+  const o = orbitState; o.f++;
+  if (o.f >= o.frames.length) { o.f = o.frames.length - 1; drawOrbit(); setTimeout(() => { if (o.playing && orbitState === o) { o.f = 0; o.view = o.r0 * 1.5; raf = requestAnimationFrame(step); } }, 1800); return; }
+  $('scrub').value = o.f; drawOrbit(); raf = requestAnimationFrame(step);
+}
+function drawOrbit() {
+  const o = orbitState, w = sig.w, cv = $('orbit'), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const fi = o.frames[o.f], i = Math.floor(fi), m1 = sig.md1 / w.M, m2 = sig.md2 / w.M;
+  const merged = i >= w.iPeak;
+  const r = merged ? 0 : 1 / (Math.PI * o.Ms * w.freq[i]) ** (2 / 3);
+  const target = Math.max(r * 1.6, 7); o.view += (target - o.view) * 0.08;
+  const cx = W / 2, cy = H / 2 + 8, sc = Math.min(W, H) / 2 / o.view;
+  // background
+  g.fillStyle = '#03050b'; g.fillRect(0, 0, W, H);
+  for (const [x, y, s] of stars) { g.fillStyle = `rgba(220,230,255,${s * 0.6})`; g.fillRect(x * W, y * H, s * 1.6, s * 1.6); }
+  // ripples: two-armed spiral from retarded emission (radius not to scale)
+  const amax = w.amp[w.iPeak];
+  const kR = 0.25; // outgoing waves drawn at a quarter of light speed so a few crests fit in view
+  for (const arm of [0, Math.PI]) {
+    g.lineWidth = 2.2;
+    let prev = null;
+    for (let j = i; j > 0; j -= Math.max(1, Math.floor((i - j) / 200) + 1)) {
+      const R = (i - j) / FS / o.Ms * kR;
+      if (R * sc > Math.hypot(W, H)) break;
+      const th = w.phase[j] / 2 + arm, x = cx + R * sc * Math.cos(th), y = cy + R * sc * Math.sin(th) * 0.55;
+      if (prev) { g.strokeStyle = `rgba(255,122,89,${Math.min(0.85, 0.12 + 0.9 * w.amp[j] / amax)})`; g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(x, y); g.stroke(); }
+      prev = [x, y];
+    }
+  }
+  const hole = (x, y, rad) => {
+    const gr = g.createRadialGradient(x, y, rad * 0.9, x, y, rad * 2.6);
+    gr.addColorStop(0, 'rgba(255,170,130,0.55)'); gr.addColorStop(1, 'rgba(255,122,89,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad * 2.6, 0, 7); g.fill();
+    g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,220,200,0.9)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, rad, 0, 7); g.stroke();
+  };
+  if (!merged) {
+    const th = w.phase[i] / 2;
+    const x1 = cx + r * m2 * sc * Math.cos(th), y1 = cy + r * m2 * sc * Math.sin(th) * 0.55;
+    const x2 = cx - r * m1 * sc * Math.cos(th), y2 = cy - r * m1 * sc * Math.sin(th) * 0.55;
+    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(cx, cy, r * m2 * sc, r * m2 * sc * 0.55, 0, 0, 7); g.stroke();
+    g.beginPath(); g.ellipse(cx, cy, r * m1 * sc, r * m1 * sc * 0.55, 0, 0, 7); g.stroke();
+    const back = Math.sin(th) < 0;
+    const A = [x1, y1, 0.8 * m1 * sc], B = [x2, y2, 0.8 * m2 * sc];
+    if (back) { hole(...A); hole(...B); } else { hole(...B); hole(...A); }
+    $('osep').textContent = fmt(r * w.M * MSUN * 299792.458, 0) + ' km';
+  } else {
+    const t = (i - w.iPeak) / FS, wob = 1 + 0.12 * Math.exp(-t / w.rem.tau) * Math.cos(2 * Math.PI * w.rem.fqnm * t);
+    const rad = 0.8 * (w.rem.Mf / w.M) * sc;
+    g.save(); g.translate(cx, cy); g.scale(wob, 1 / wob); hole(0, 0, rad); g.restore();
+    $('osep').textContent = 'merged';
+  }
+  $('ofreq').textContent = fmt(w.freq[i], 0) + ' Hz';
+  // strip
+  plot('cStrip', {
+    xr: [sig.t[0], sig.t[sig.t.length - 1]], yr: [-w.amp[w.iPeak] * sig.scale * 1.2, w.amp[w.iPeak] * sig.scale * 1.2], series: [{ x: sig.t, y: sig.h, c: COL.acc, w: 1.3 }],
+    vlines: [{ x: sig.t[i], c: COL.tpl, w: 1.5 }], xl: 's from peak', yf: (v) => v === 0 ? '0' : (v * 1e21).toFixed(1), yl: '×10⁻²¹', xf: (v) => v.toFixed(Math.abs(sig.t[0]) > 2 ? 0 : 1)
+  });
+}
+
+// ---------- start ----------
+$('orient').value = gwOrient().toFixed(2);
+showVals();
+const start = () => { prepare(); runSearch(); };
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
