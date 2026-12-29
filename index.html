@@ -74,19 +74,33 @@ canvas.chart{display:block;width:100%}
 @media(max-width:640px){.cmp .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cmp .r.h{display:none}.cmp .r>div:first-child{grid-column:1/-1;font-weight:600}}
 ul.m{padding-left:20px;margin:0;max-width:72ch}ul.m li{margin-bottom:8px;color:var(--mute)}ul.m b{color:var(--ink);font-weight:600}
 footer{color:var(--mute);font-size:13px}
+.mute{color:var(--mute);font-size:14px}
+.stamp{position:absolute;right:18px;bottom:18px;padding:8px 16px;border:3px solid var(--acc);border-radius:10px;color:var(--acc);background:#03050bd9;font:800 22px/1.1 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;transform:rotate(-7deg);opacity:0;pointer-events:none}
+.stamp small{display:block;font-size:13px;font-weight:600;color:var(--ink)}
+.stamp.on{opacity:1;animation:pop .45s ease-out}
+.stamp.miss{border-color:var(--mute);color:var(--mute)}
+@keyframes pop{from{opacity:0;transform:rotate(-7deg) scale(1.8)}}
+.game{margin-top:18px}.game p{font-size:15px;color:var(--mute);margin-bottom:8px}
+#gameMsg{font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:10px}
+.fact{background:var(--pan);border-radius:14px;padding:16px}
+.fact b{display:block;font:700 26px/1.1 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--acc);margin-bottom:6px}
+.fact span{color:var(--mute);font-size:15px}
+@media(prefers-reduced-motion:reduce){.stamp.on{animation:none}}
 @media(prefers-reduced-motion:reduce){.bar div{transition:none}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
 <h1>Gravitational-wave observatory</h1>
-<p class="lede">Two black holes spiral together and merge. Their ripple in spacetime reaches two LIGO-style detectors buried in noise a thousand times louder, and a matched-filter search digs it out. The defaults reproduce GW150914, the first detection.</p>
+<p class="lede">Two black holes, each around thirty times the mass of the Sun, whirl around each other dozens of times a second and then crash into one. The ripple in spacetime crosses a billion light-years and stretches a 4 km detector by a tiny fraction of a proton. Watch it happen, listen to it chirp, try to spot it in the noise yourself, then let the search beat you to it. The defaults replay GW150914, the very first detection.</p>
 </div></header>
 
 <section class="band hero"><div class="wrap">
 <div class="grid">
   <div class="stage">
     <canvas id="orbit" aria-label="Animation of two black holes orbiting and merging"></canvas>
+    <div class="stamp" id="stamp" aria-live="polite"></div>
     <div class="tag" id="otag">Ripples slowed to fit the view · Separation <b id="osep">–</b> · gravitational-wave frequency <b id="ofreq">–</b></div>
   </div>
   <div class="panel ctl">
@@ -94,40 +108,49 @@ footer{color:var(--mute);font-size:13px}
       <button id="pGW" aria-pressed="true">GW150914</button>
       <button id="pLight" aria-pressed="false">Light pair</button>
       <button id="pHeavy" aria-pressed="false">Heavy, far</button>
+      <button id="pRand" aria-pressed="false">Surprise me</button>
     </div>
-    <label for="m1">Black hole 1 (source frame) <output id="m1o"></output><input type="range" id="m1" min="10" max="60" step="0.5" value="36"></label>
-    <label for="m2">Black hole 2 (source frame) <output id="m2o"></output><input type="range" id="m2" min="10" max="60" step="0.5" value="29"></label>
-    <label for="dist">Luminosity distance <output id="disto"></output><input type="range" id="dist" min="100" max="1500" step="10" value="410"></label>
-    <label for="orient">Orientation and sky factor <output id="oriento"></output><input type="range" id="orient" min="0.05" max="1" step="0.01" value="0.52"></label>
-    <label for="rH">Hanford (H1) BNS range <output id="rHo"></output><input type="range" id="rH" min="30" max="200" step="5" value="75"></label>
-    <label for="rL">Livingston (L1) BNS range <output id="rLo"></output><input type="range" id="rL" min="30" max="200" step="5" value="65"></label>
+    <label for="m1">Black hole 1 (source frame) <output id="m1o"></output><input autocomplete="off" type="range" id="m1" min="10" max="60" step="0.5" value="36"></label>
+    <label for="m2">Black hole 2 (source frame) <output id="m2o"></output><input autocomplete="off" type="range" id="m2" min="10" max="60" step="0.5" value="29"></label>
+    <label for="dist">Luminosity distance <output id="disto"></output><input autocomplete="off" type="range" id="dist" min="100" max="1500" step="10" value="410"></label>
+    <label for="orient">Orientation and sky factor <output id="oriento"></output><input autocomplete="off" type="range" id="orient" min="0.05" max="1" step="0.01" value="0.52"></label>
+    <label for="rH">Hanford (H1) BNS range <output id="rHo"></output><input autocomplete="off" type="range" id="rH" min="30" max="200" step="5" value="75"></label>
+    <label for="rL">Livingston (L1) BNS range <output id="rLo"></output><input autocomplete="off" type="range" id="rL" min="30" max="200" step="5" value="65"></label>
     <div class="row">
-      <label class="check" for="glitch"><input type="checkbox" id="glitch"> Add a loud noise glitch in H1</label>
+      <label class="check" for="glitch"><input autocomplete="off" type="checkbox" id="glitch"> Add a loud noise glitch in H1</label>
     </div>
-    <div class="row"><span style="font-size:14px;color:var(--mute)">Noise seed</span><input type="number" id="seed" value="150914" aria-label="Noise seed"><button class="go" id="run">Run search</button></div>
+    <div class="row"><span style="font-size:14px;color:var(--mute)">Noise seed</span><input autocomplete="off" type="number" id="seed" value="150914" aria-label="Noise seed"><button class="go" id="run">Run search</button></div>
     <div class="bar"><div id="prog"></div></div>
     <div id="status">Ready</div>
   </div>
 </div>
 <div class="strip">
-  <div class="row"><h3>Strain at Hanford, noise-free</h3><div class="row"><button id="play" aria-pressed="false">Play</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Animation position"></div></div>
+  <div class="row"><h3>Strain at Hanford, noise-free</h3><div class="row"><button id="hear">Hear the chirp</button><button id="hearData" disabled>Hear the noisy data</button><button id="play" aria-pressed="false">Play</button><input autocomplete="off" type="range" id="scrub" min="0" max="1000" value="0" aria-label="Animation position"></div></div>
   <canvas class="chart" id="cStrip" data-h="150"></canvas>
 </div>
 <div class="figs" id="figs"></div>
+<div class="card game">
+  <div class="row" style="justify-content:space-between"><h3>Your turn: spot the merger by eye</h3><span id="gameScore" class="mute"></span></div>
+  <p>This is Hanford's data, whitened and filtered to 35–350 Hz. Somewhere in these 7 seconds two black holes merged. Click where you think it happened. Beware: noise glitches can look like signals.</p>
+  <canvas class="chart" id="cGame" data-h="170" style="cursor:crosshair" aria-label="Whitened detector data: click to guess the merger time"></canvas>
+  <div class="row" style="justify-content:space-between;margin-top:8px"><span id="gameMsg">Make your guess.</span><button id="gameNew">New mystery event</button></div>
+</div>
 </div></section>
 
 <section class="band"><div class="wrap">
-<h2>The waveform: inspiral, merger, ringdown</h2>
+<h2>Inspiral, merger, ringdown: a cosmic chirp</h2>
 <p class="lede">The orbit shrinks as gravitational waves carry energy away, so the signal rises in pitch and amplitude: a chirp. The black holes merge at the amplitude peak and the remnant rings down like a struck bell at its quasi-normal-mode frequency.</p>
 <div class="two">
   <div class="card"><h3>Last 0.25 s of strain</h3><div class="key"><span><i style="background:var(--acc)"></i>h₊ at the detector</span></div><canvas class="chart" id="cWave" data-h="240"></canvas></div>
   <div class="card"><h3>Frequency as it chirps</h3><div class="key"><span><i style="background:var(--acc)"></i>Gravitational-wave frequency</span><span><i style="background:var(--mute)"></i>Leading-order chirp for the same chirp mass</span></div><canvas class="chart" id="cFreq" data-h="240"></canvas></div>
 </div>
 <div class="figs" id="figs2"></div>
+<h3 style="margin-top:28px">Ridiculous but true</h3>
+<div class="facts" id="facts"></div>
 </div></section>
 
 <section class="band alt"><div class="wrap">
-<h2>The detectors are noisy almost everywhere</h2>
+<h2>The detectors hear a storm; the signal is a whisper</h2>
 <p class="lede">Each detector's noise amplitude spectrum, estimated from 128 s of simulated data, against the signal drawn as 2|h̃(f)|√f so the two can be compared directly. Where the signal sits above the curve, it contributes signal-to-noise. Seismic noise walls off low frequencies, shot noise the high ones, and the spikes are power-line harmonics, mirror-suspension violin modes and calibration lines.</p>
 <div class="card"><div class="key"><span><i style="background:var(--h1)"></i>H1 noise</span><span><i style="background:var(--l1)"></i>L1 noise</span><span><i style="background:var(--noise)"></i>Advanced LIGO design</span><span><i style="background:var(--acc)"></i>Signal</span></div><canvas class="chart" id="cASD" data-h="320"></canvas></div>
 </div></section>
@@ -169,16 +192,6 @@ footer{color:var(--mute);font-size:13px}
 <li><b>Calibrated merger.</b> The merger is a fitted analytic model, not a numerical-relativity waveform; expect percent-level phase errors near the peak.</li>
 <li><b>Real noise.</b> Real detector noise is non-stationary and full of glitch families; here it is stationary apart from the optional glitch.</li>
 <li><b>Full parameter estimation.</b> The masses come from the best template, not from a Bayesian posterior, and the sky position is folded into one orientation factor.</li>
-</ul>
-<h2 style="margin-top:24px">Sources</h2>
-<ul class="m">
-<li><a href="https://doi.org/10.1103/PhysRevLett.116.061102">Abbott et al. 2016, Observation of gravitational waves from a binary black hole merger</a></li>
-<li><a href="https://doi.org/10.1103/PhysRevLett.116.241102">Abbott et al. 2016, Properties of the binary black hole merger GW150914</a></li>
-<li><a href="https://doi.org/10.1103/PhysRevD.93.122003">Abbott et al. 2016, GW150914: first results from the search for binary black hole coalescence</a></li>
-<li><a href="https://doi.org/10.1103/PhysRevLett.116.221101">Abbott et al. 2016, Tests of general relativity with GW150914</a></li>
-<li><a href="https://doi.org/10.1103/PhysRevLett.122.191101">McWilliams 2019, Analytical black-hole binary merger waveforms</a></li>
-<li><a href="https://doi.org/10.1103/PhysRevD.73.064030">Berti, Cardoso and Will 2006, quasi-normal-mode fits</a></li>
-<li><a href="https://dcc.ligo.org/LIGO-T0900288/public">LIGO T0900288, Advanced LIGO noise curves</a></li>
 </ul>
 </div>
 </div></section>
@@ -582,7 +595,7 @@ const presets = {
   pLight: () => ({ m1: 14, m2: 11, dist: 300, orient: 0.6, rH: 75, rL: 65 }),
   pHeavy: () => ({ m1: 55, m2: 45, dist: 1200, orient: 0.7, rH: 75, rL: 65 }),
 };
-function setPressed(k) { for (const b of Object.keys(presets)) $(b).setAttribute('aria-pressed', String(b === k)); }
+function setPressed(k) { for (const b of [...Object.keys(presets), 'pRand']) $(b).setAttribute('aria-pressed', String(b === k)); }
 for (const k of Object.keys(presets)) $(k).addEventListener('click', () => {
   const v = presets[k](); for (const i in v) $(i).value = v[i]; $('glitch').checked = false; setPressed(k); showVals(); prepare(); runSearch();
 });
@@ -602,7 +615,7 @@ function prepare() {
   const n = w.amp.length, t = new Float64Array(n), h = new Float64Array(n);
   for (let i = 0; i < n; i++) { t[i] = (i - w.iPeak) / FS; h[i] = scale * w.amp[i] * Math.cos(w.phase[i]); }
   sig = { p, z, md1, md2, ms1: a, ms2: b, T, w, t, h, scale };
-  drawWaveform(); drawASD(); initOrbit();
+  drawWaveform(); drawFacts(); drawASD(); initOrbit();
 }
 
 function drawWaveform() {
@@ -673,13 +686,16 @@ let running = 0, last = null;
 const tick = () => new Promise((r) => setTimeout(r, 0));
 function inject(D, p) {
   const T = sig.T, w = sig.w, data = {};
-  const tPeak = 6.0, dtL = -0.0069; // GW150914 reached Livingston 6.9 ms before Hanford
+  const fr = ((Math.imul(p.seed, 2654435761) >>> 0) / 4294967296);
+  const lo = Math.max(1.2, w.iPeak / FS + 0.4), tPeak = lo + (7.2 - lo) * fr, dtL = -0.0069; // merger time set by the seed; GW150914 reached Livingston 6.9 ms before Hanford
+  const tg = tPeak > 3.6 ? tPeak - 2.4 : tPeak + 2.4;
+  data.tPeak = tPeak; data.tg = tg;
   for (const [d, sh, sgn] of [['H', 0, 1], ['L', Math.round(dtL * FS), -1]]) {
     const x = Float64Array.from(D[d].n), s = new Float64Array(NSEG), t0 = Math.round(tPeak * FS) - w.iPeak + sh;
     for (let i = 0; i < T.len; i++) { const tap = i < 400 ? 0.5 - 0.5 * Math.cos(Math.PI * i / 400) : 1; const j = t0 + i; if (j >= 0 && j < NSEG) s[j] = sgn * sig.scale * tap * w.amp[i] * Math.cos(w.phase[i]); }
     for (let i = 0; i < NSEG; i++) x[i] += s[i];
     if (d === 'H' && p.glitch) { // a sine-Gaussian "blip", SNR about 40 in H1
-      const f0 = 110, tg = 3.1, tau = 6 / (Math.SQRT2 * Math.PI * f0), g = new Float64Array(NSEG);
+      const f0 = 110, tau = 6 / (Math.SQRT2 * Math.PI * f0), g = new Float64Array(NSEG);
       for (let i = 0; i < NSEG; i++) { const tt = i / FS - tg; if (Math.abs(tt) < 6 * tau) g[i] = Math.exp(-tt * tt / (2 * tau * tau)) * Math.sin(2 * Math.PI * f0 * tt); }
       const gs = spectrum(g), a = 40 / Math.sqrt(sigma2(gs, D.H.St));
       for (let i = 0; i < NSEG; i++) x[i] += a * g[i];
@@ -769,7 +785,7 @@ function showResults() {
   const z = s.z, tH = (best.jH + best.T.iPeak) / FS, tL = (best.jL + best.T.iPeak) / FS;
   const tWin = [tH - 0.3, tH + 0.06];
   // raw strain
-  const idx = [], raw = [], inj = []; const a0 = Math.round((tH - 2) * FS), a1 = Math.round((tH + 0.5) * FS);
+  const idx = [], raw = [], inj = []; const a0 = Math.max(0, Math.round((tH - 2) * FS)), a1 = Math.round((tH + 0.5) * FS);
   for (let i = a0; i < a1; i += 2) { idx.push(i / FS - tH); raw.push(data.H.x[i]); inj.push(data.H.s[i]); }
   const rmax = Math.max(...raw.map(Math.abs)) * 1.1;
   plot('cRaw', { xr: [-2, 0.5], yr: [-rmax, rmax], series: [{ x: idx, y: raw, c: COL.noise, w: 1 }, { x: idx, y: inj, c: COL.acc, w: 1.6 }], xl: 's from merger', yl: 'strain', yf: (v) => v === 0 ? '0' : sci(v), left: 74, xf: (v) => v.toFixed(1) });
@@ -798,7 +814,7 @@ function showResults() {
   });
   // key figures
   const dt = (tL - tH) * 1e3, Deff = (d, mf, r) => mf.sigma / r;
-  const glitchNote = p.glitch ? ' Glitch at 3.1 s in H1.' : '';
+  const glitchNote = p.glitch ? ` The glitch sits at ${fmt(data.tg, 1)} s in H1, and the χ² test throws it out.` : '';
   $('figs').innerHTML = [
     ['Network SNR', fmt(best.net, 1), 'expected ' + fmt(Math.hypot(data.H.expect, data.L.expect), 1), true],
     ['SNR in H1 / L1', fmt(best.rH, 1) + ' / ' + fmt(best.rL, 1), 'χ²/dof ' + fmt(best.cH, 2) + ' / ' + fmt(best.cL, 2)],
@@ -810,6 +826,16 @@ function showResults() {
   $('findT').textContent = best.net > 8 ? `Found: network SNR ${fmt(best.net, 1)} at a chirp mass of ${fmt(best.mc, 1)} M⊙` : `Not confidently found: best network SNR only ${fmt(best.net, 1)}`;
   $('findL').textContent = (best.net > 8 ? 'The signal is invisible in the raw strain but stands out after whitening and matched filtering. ' : 'Detection usually needs a network SNR of about 8 or more; try a closer source or more sensitive detectors. ') + 'A bank of template waveforms is correlated with each detector at every time offset; the best one gives the SNR, the arrival time and the masses.' + glitchNote;
   drawCheck();
+  const st = $('stamp'), hit = best.net > 8;
+  st.className = 'stamp'; void st.offsetWidth;
+  st.className = 'stamp on' + (hit ? '' : ' miss');
+  st.innerHTML = (hit ? 'Detected!' : 'Lost in the noise') + `<small>network SNR ${fmt(best.net, 1)}</small>`;
+  $('hearData').disabled = false;
+  const gx = [], gy = [];
+  for (let i = Math.round(0.6 * FS); i < Math.round(7.6 * FS); i++) { gx.push(i / FS); gy.push(wH[i]); }
+  game = { truth: data.tPeak, guess: null, x: gx, y: gy, ym: Math.max(...gy.map(Math.abs)) * 1.05, snr: best.net };
+  $('gameMsg').textContent = 'Make your guess.';
+  drawGame();
 }
 function wHraw(data, D) { return whiten(data.H.spec, D.H.Sest, 20, 500); }
 function drawTF(w, tH) {
@@ -846,17 +872,17 @@ function drawCheck() {
   $('chkL').textContent = isGW ? 'This run beside the published values. Only the source masses, the distance and the peak strain (which sets the orientation factor) come from the event; everything else falls out of the simulation and the search.' : 'These rows compare against GW150914, but the current settings are not that event. Press the GW150914 preset to compare like with like.';
   const z = s.z, w = s.w, tH = (best.jH + best.T.iPeak) / FS, tL = (best.jL + best.T.iPeak) / FS;
   const rows = [
-    ['Detector-frame chirp mass', best.mc, 30, 2, ' M⊙', 'about 30 M⊙ (PRL 116, 061102)', 1],
-    ['Network matched-filter SNR', best.net, 24, 3, '', '24 (PRL 116, 061102)', 1],
-    ['SNR in Hanford', best.rH, 20, 2, '', 'about 20 (PRD 93, 122003)', 1],
-    ['SNR in Livingston', best.rL, 13, 2, '', 'about 13 (PRD 93, 122003)', 1],
-    ['L1 minus H1 arrival time', (tL - tH) * 1e3, -6.9, 0.5, ' ms', '−6.9 ms, ±0.5 (PRL 116, 061102)', 1],
-    ['Final mass, source frame', w.rem.Mf / (1 + z), 62, 4, ' M⊙', '62 ± 4 M⊙ (PRL 116, 061102)', 1],
-    ['Final spin', w.rem.af, 0.67, 0.06, '', '0.67, +0.05 −0.07 (PRL 116, 061102)', 2],
-    ['Energy radiated', w.rem.erad * (s.ms1 + s.ms2), 3.0, 0.5, ' M⊙c²', '3.0 ± 0.5 M⊙c² (PRL 116, 061102)', 1],
-    ['Frequency at peak', w.freq[w.iPeak], 150, 20, ' Hz', 'about 150 Hz at peak amplitude (PRL 116, 061102)', 0],
-    ['Ringdown frequency', w.rem.fqnm, 251, 8, ' Hz', 'about 250 Hz (PRL 116, 221101)', 0],
-    ['Ringdown damping time', w.rem.tau * 1e3, 4.0, 0.6, ' ms', 'about 4 ms (PRL 116, 221101)', 1],
+    ['Detector-frame chirp mass', best.mc, 30, 2, ' M⊙', 'about 30 M⊙', 1],
+    ['Network matched-filter SNR', best.net, 24, 3, '', '24', 1],
+    ['SNR in Hanford', best.rH, 20, 2, '', 'about 20', 1],
+    ['SNR in Livingston', best.rL, 13, 2, '', 'about 13', 1],
+    ['L1 minus H1 arrival time', (tL - tH) * 1e3, -6.9, 0.5, ' ms', '−6.9 ms, ±0.5', 1],
+    ['Final mass, source frame', w.rem.Mf / (1 + z), 62, 4, ' M⊙', '62 ± 4 M⊙', 1],
+    ['Final spin', w.rem.af, 0.67, 0.06, '', '0.67, +0.05 −0.07', 2],
+    ['Energy radiated', w.rem.erad * (s.ms1 + s.ms2), 3.0, 0.5, ' M⊙c²', '3.0 ± 0.5 M⊙c²', 1],
+    ['Frequency at peak', w.freq[w.iPeak], 150, 20, ' Hz', 'about 150 Hz at peak amplitude', 0],
+    ['Ringdown frequency', w.rem.fqnm, 251, 8, ' Hz', 'about 250 Hz', 0],
+    ['Ringdown damping time', w.rem.tau * 1e3, 4.0, 0.6, ' ms', 'about 4 ms', 1],
   ];
   $('cmp').innerHTML = `<div class="r h"><div>Quantity</div><div>This run</div><div>Published</div><div>Difference, in units of the published uncertainty</div></div>` + rows.map(([n, v, ref, err, u, src, d]) => {
     const k = (v - ref) / err, pos = 50 + Math.max(-3, Math.min(3, k)) / 3 * 50;
@@ -944,6 +970,96 @@ function drawOrbit() {
     xr: [sig.t[0], sig.t[sig.t.length - 1]], yr: [-w.amp[w.iPeak] * sig.scale * 1.2, w.amp[w.iPeak] * sig.scale * 1.2], series: [{ x: sig.t, y: sig.h, c: COL.acc, w: 1.3 }],
     vlines: [{ x: sig.t[i], c: COL.tpl, w: 1.5 }], xl: 's from peak', yf: (v) => v === 0 ? '0' : (v * 1e21).toFixed(1), yl: '×10⁻²¹', xf: (v) => v.toFixed(Math.abs(sig.t[0]) > 2 ? 0 : 1)
   });
+}
+
+// ---------- fun ----------
+$('pRand').addEventListener('click', () => {
+  const r = Math.random, v = { m1: Math.round((10 + 50 * r()) * 2) / 2, m2: Math.round((10 + 50 * r()) * 2) / 2, dist: Math.round(150 * 10 ** r() / 10) * 10, orient: +(0.15 + 0.85 * r()).toFixed(2), rH: 75, rL: 65 };
+  for (const i in v) $(i).value = v[i];
+  $('glitch').checked = r() < 0.3; $('seed').value = Math.floor(r() * 1e6);
+  setPressed('pRand'); showVals(); prepare(); runSearch();
+});
+$('gameNew').addEventListener('click', () => $('pRand').click());
+
+let actx = null, voice = null;
+function playSamples(x, rate) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (voice) try { voice.stop(); } catch (e) {}
+    const b = actx.createBuffer(1, x.length, rate); b.copyToChannel(Float32Array.from(x), 0);
+    voice = actx.createBufferSource(); voice.buffer = b; voice.connect(actx.destination); voice.start();
+  } catch (e) { $('status').textContent = 'This browser would not play sound.'; }
+}
+$('hear').addEventListener('click', () => { // the noise-free chirp, two octaves up so small speakers can play it
+  const w = sig.w, R = 44100, n = w.amp.length, dur = n / FS + 0.3, out = new Float32Array(Math.round(dur * R)), apk = w.amp[w.iPeak];
+  for (let k = 0; k < out.length; k++) {
+    const q = k / R * FS, i = Math.floor(q), f = q - i;
+    if (i >= n - 1) break;
+    const a = w.amp[i] * (1 - f) + w.amp[i + 1] * f, ph = w.phase[i] * (1 - f) + w.phase[i + 1] * f;
+    const fade = Math.min(1, k / (0.05 * R));
+    out[k] = 0.8 * fade * a / apk * Math.cos(4 * ph);
+  }
+  playSamples(out, R);
+});
+$('hearData').addEventListener('click', () => { // whitened Hanford data, played at double speed (an octave up)
+  if (!last) return;
+  const { data, D } = last, wd = whiten(data.H.spec, D.H.Sest, 35, 350), t = data.tPeak;
+  const a = Math.max(0, Math.round((t - 3) * FS)), b = Math.min(NSEG, Math.round((t + 0.8) * FS)), out = new Float32Array(b - a);
+  for (let i = a; i < b; i++) out[i - a] = Math.max(-1, Math.min(1, 0.07 * wd[i])) * Math.min(1, (i - a) / 800, (b - i) / 800);
+  playSamples(out, FS * 2);
+});
+
+let game = null;
+const score = (() => { try { return JSON.parse(localStorage.getItem('gw-spot')) || { tries: 0, hits: 0 }; } catch (e) { return { tries: 0, hits: 0 }; } })();
+const showScore = () => { $('gameScore').textContent = score.tries ? `Your record: ${score.hits} of ${score.tries} within 0.1 s` : ''; };
+showScore();
+function drawGame() {
+  if (!game) return;
+  const v = game.guess == null ? [] : [{ x: game.guess, c: COL.tpl, w: 2, dash: [5, 4] }, { x: game.truth, c: COL.acc, w: 2.5 }];
+  plot('cGame', { xr: [0.6, 7.6], yr: [-game.ym, game.ym], series: [{ x: game.x, y: game.y, c: COL.h1, w: 1 }], vlines: v,
+    labels: game.guess == null ? [] : [{ x: game.truth, dx: 6, s: 'merger', c: COL.acc, b: true }], xl: 'seconds', yl: 'σ', xf: (x) => x.toFixed(0) });
+}
+$('cGame').addEventListener('click', (e) => {
+  if (!game || game.guess != null) return;
+  const cv = $('cGame'), r = cv.getBoundingClientRect(), L = 56, pw = r.width - L - 10;
+  const t = 0.6 + 7 * (e.clientX - r.left - L) / pw;
+  if (t < 0.6 || t > 7.6) return;
+  game.guess = t;
+  const d = Math.abs(t - game.truth), ms = Math.round(d * 1000);
+  score.tries++; if (d < 0.1) score.hits++;
+  try { localStorage.setItem('gw-spot', JSON.stringify(score)); } catch (err) {}
+  showScore();
+  $('gameMsg').textContent = d < 0.03 ? `Bullseye: ${ms} ms off. Your eyes are a matched filter.` :
+    d < 0.1 ? `Close! ${ms} ms off.` :
+    d < 0.5 ? `Near miss: ${ms} ms off.` :
+    game.snr < 12 ? `Missed by ${fmt(d, 1)} s. Quiet ones like this are why LIGO needs matched filtering.` : `Missed by ${fmt(d, 1)} s. The search wasn't fooled.`;
+  drawGame();
+});
+
+function lookbackGyr(z) { const Om = 0.31, n = 200; let s = 0; for (let i = 0; i < n; i++) { const zz = (i + 0.5) * z / n; s += 1 / ((1 + zz) * Math.sqrt(Om * (1 + zz) ** 3 + 1 - Om)); } return 977.8 / 67.7 * s * z / n; }
+function drawFacts() {
+  const { w, z, ms1, ms2, p } = sig, Ms = w.M * MSUN;
+  const hpk = w.amp[w.iPeak] * sig.scale, dL = hpk * 4000, proton = 1.7e-15;
+  const E = w.rem.erad * (ms1 + ms2) * 1.989e30 * 299792458 ** 2, sunLife = 3.828e26 * 1e10 * 3.156e7;
+  let L = 0; // peak luminosity from the l=m=2 modes: (1/8pi) |r dh22/dt|^2 in units of c^5/G
+  for (let i = Math.max(1, w.iMerge - 50); i < w.amp.length - 1; i++) {
+    const A = (k) => w.amp[k] * MPC / Ms / Math.sqrt(5 / 4 / Math.PI);
+    const om = 2 * Math.PI * w.freq[i] * Ms, Ad = (A(i + 1) - A(i - 1)) / 2 * FS * Ms;
+    L = Math.max(L, (Ad * Ad + A(i) ** 2 * om * om) / (8 * Math.PI));
+  }
+  L *= 3.628e52;
+  const v = (Math.PI * Ms * w.freq[w.iPeak]) ** (1 / 3), orbits = w.freq[w.iPeak] / 2 / (1 + z);
+  const tl = lookbackGyr(z), era = tl < 0.066 ? 'after the dinosaurs died out' : tl < 0.23 ? 'while dinosaurs roamed the Earth' : tl < 0.54 ? 'before the dinosaurs, as the first animals with shells and eyes appeared' : 'when life on Earth was still mostly single cells';
+  const facts = [
+    ['1/' + Math.round(proton / dL).toLocaleString('en-US') + ' of a proton', `How far the wave stretched each 4 km detector arm at its peak: ${sci(dL)} m.`],
+    [Math.round(E / sunLife).toLocaleString('en-US') + ' Suns', `The energy radiated (${sci(E)} J) equals what that many Suns give off in their entire ten-billion-year lives.`],
+    [sci(L) + ' W', `Peak power in gravitational waves. For a few milliseconds that is roughly ${Math.max(1, Math.round(L / 7e47))} times the light of every star in the observable universe combined.`],
+    [Math.round(v * 100) + '% of light speed', 'How fast the two black holes were orbiting each other just as they merged.'],
+    [Math.round(orbits) + ' orbits a second', `At the end, two objects ${fmt(Math.min(ms1, ms2), 0)} and ${fmt(Math.max(ms1, ms2), 0)} times heavier than the Sun circled each other faster than a hummingbird beats its wings.`],
+    [fmt(tl, 2) + ' billion years', `How long the wave travelled to reach us. It set off ${era}.`],
+  ];
+  $('facts').innerHTML = facts.map(([a, b]) => `<div class="fact"><b>${a}</b><span>${b}</span></div>`).join('');
 }
 
 // ---------- start ----------
